@@ -18,12 +18,36 @@
       "newFolderTitle": "Nová složka"
     },
     "terminalGestures": {
-      "paste": "Vložit"
+      "paste": "Vložit",
+      "jumpToBottom": "Přejít dolů"
     },
     "terminalTopBar": {
       "exitAriaLabel": "Opustit terminál",
       "newSessionAriaLabel": "Nová relace",
       "panelsAriaLabel": "Panely"
+    },
+    "keysDrawer": {
+      "toggleAriaLabel": "Další klávesy",
+      "tabs": {
+        "nav": "Nav",
+        "edit": "Úpravy",
+        "fn": "Fn",
+        "panels": "Panely"
+      },
+      "captions": {
+        "lineStart": "začátek",
+        "lineEnd": "konec",
+        "wordLeft": "slovo ←",
+        "wordRight": "slovo →",
+        "search": "hledat",
+        "clear": "vymazat",
+        "deleteWordLeft": "smaž slovo ←",
+        "deleteWordRight": "smaž slovo →",
+        "deleteToStart": "smaž k začátku",
+        "deleteToEnd": "smaž ke konci",
+        "interrupt": "přerušit",
+        "endInput": "konec vstupu"
+      }
     },
     "panelItems": {
       "sftp": "SFTP"
@@ -135,10 +159,8 @@
       "permissionDenied": "Přístup odepřen",
       "goUp": "O úroveň výš",
       "emptyFolder": "Prázdná složka",
-      "selectedCount": "Vybráno: {{count}}",
       "downloadSelectedAriaLabel": "Stáhnout vybrané",
       "deleteSelectedAriaLabel": "Smazat vybrané",
-      "clearSelectionAriaLabel": "Zrušit výběr",
       "copyToOtherPane": "Kopírovat do druhého panelu",
       "download": "Stáhnout",
       "details": "Podrobnosti",
@@ -161,10 +183,8 @@
       "newFileOption": "Nový soubor",
       "folderNamePlaceholder": "Název složky",
       "fileNamePlaceholder": "Název souboru",
-      "selectAll": "Vybrat vše",
       "onePane": "Jeden panel",
       "twoPanes": "Dva panely",
-      "moreActions": "Další akce",
       "itemActions": "Akce pro {{name}}"
     },
     "folders": {
@@ -293,6 +313,41 @@
         "delete": "Smaže trezor i celý jeho obsah",
         "deleteTeam": "Smaže ho pro všechny členy",
         "leave": "Odebrat si přístup k tomuto trezoru"
+      }
+    },
+    "viewAs": {
+      "editAccess": "Upravit přístup",
+      "accessSubtitle": "Změny se zobrazují za tímto panelem. Zatím nic není uloženo.",
+      "areas": {
+        "hosts": "Hosty",
+        "keychain": "Klíčenka",
+        "snippets": "Úryvky",
+        "portForwarding": "Přesměrování portů",
+        "sessions": "Relace",
+        "members": "Členové",
+        "logs": "Auditní log"
+      }
+    },
+    "selection": {
+      "selectedCount": "Vybráno: {{count}}",
+      "clearSelectionAriaLabel": "Zrušit výběr",
+      "selectAll": "Vybrat vše",
+      "moreActions": "Další akce"
+    },
+    "members": {
+      "selectSelf": "Sebe vybrat nelze",
+      "selectOwner": "Role vlastníka nelze měnit a vlastníka nelze odebrat",
+      "assignRole": "Přiřadit roli",
+      "removeRole": "Odebrat roli",
+      "pickRole": "Vyberte roli",
+      "keyHeld": "Má klíč k trezoru",
+      "keyAwaiting": "Čeká na klíč k trezoru",
+      "alreadyAssigned": "Již přiřazeno",
+      "notAssigned": "Nepřiřazeno",
+      "keyNoAccess": "Bez přístupu ke klíči trezoru: chybí oprávnění Připojovat se",
+      "invite": {
+        "resend": "Poslat pozvánku znovu",
+        "revoke": "Zrušit pozvánku"
       }
     }
   }

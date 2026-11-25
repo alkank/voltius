@@ -22,6 +22,8 @@ mod ios_native;
 mod keychain_android;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod keychain_bundle;
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+mod keychain_chunked;
 mod knock;
 mod known_hosts;
 mod lan_sync;
@@ -49,8 +51,10 @@ mod system_bars;
 mod terminal_kbd;
 mod terminal_output;
 mod tls;
+mod tmux_pin;
 mod updater;
 mod vault_auth;
+mod web_proxy;
 mod webdav;
 #[cfg(windows)]
 mod win_security;
@@ -117,9 +121,16 @@ pub(crate) fn desktop_keychain_store(allow_volatile: bool) -> keyring_core::Resu
         |service| service == commands::keychain::service(),
     ));
     #[cfg(target_os = "windows")]
-    keyring_core::set_default_store(windows_native_keyring_store::Store::new_with_configuration(
-        &std::collections::HashMap::<&str, &str>::new(),
-    )?);
+    {
+        let native = windows_native_keyring_store::Store::new_with_configuration(
+            &std::collections::HashMap::<&str, &str>::new(),
+        )?;
+        keyring_core::set_default_store(keychain_chunked::Store::new(
+            native,
+            |service| service == commands::keychain::service(),
+            keychain_chunked::WINDOWS_MAX_UNITS,
+        ));
+    }
     Ok(())
 }
 
@@ -295,6 +306,7 @@ pub fn run() {
             app.manage(Arc::new(PendingConflicts::new()));
             app.manage(PortForwardManager::new(app.handle().clone()));
             app.manage(Arc::new(mcp::McpState::new()));
+            app.manage(web_proxy::WebProxies::default());
             network_watch::start(app.handle().clone());
 
             #[cfg(all(desktop, not(debug_assertions)))]
@@ -306,6 +318,7 @@ pub fn run() {
         .manage(HttpSseStreamManager::new())
         .manage(MetricsStreamManager::new())
         .manage(ProcessStreamManager::new())
+        .manage(commands::host_exec::HostExecs::default())
         .manage(SessionManager::new())
         .manage(LocalSessionManager::new())
         .manage(terminal_output::TerminalOutputs::default())
@@ -353,6 +366,10 @@ pub fn run() {
             commands::connections::connection_delete,
             commands::connections::connection_set_distro,
             commands::connections::connection_set_last_used,
+            commands::web_host::web_host_open,
+            commands::web_host::web_pane_sync,
+            commands::web_host::web_pane_close,
+            commands::web_host::web_favicon,
             commands::folders::folder_list,
             commands::folders::folder_save,
             commands::folders::folder_update,
@@ -574,6 +591,7 @@ pub fn run() {
             commands::uploads::upload_drop_target,
             commands::uploads::upload_stage,
             commands::uploads::upload_stage_clear,
+            commands::uploads::upload_stage_chunk,
             ios_native::haptic_perform,
             ios_native::share_files_native,
             commands::sftp::sftp_transfer_batch_tar,
@@ -592,8 +610,8 @@ pub fn run() {
             commands::plugins::plugins_list_seeded,
             commands::plugins::plugin_seeded_read,
             commands::plugins::plugin_fetch_url,
-            commands::favorite_commands::favorite_command_list,
-            commands::favorite_commands::favorite_command_put,
+            commands::raw_entities::raw_entity_list,
+            commands::raw_entities::raw_entity_put,
             commands::snippets::snippet_list,
             commands::snippets::snippet_create,
             commands::snippets::snippet_update,
@@ -623,6 +641,14 @@ pub fn run() {
             commands::processes::processes_start,
             commands::processes::processes_stop,
             commands::processes::process_kill,
+            commands::host_exec::host_exec,
+            commands::host_exec::host_exec_cancel,
+            commands::tmux::ssh_tmux_pin_version,
+            commands::tmux::ssh_tmux_status,
+            commands::tmux::ssh_tmux_install,
+            commands::tmux::ssh_tmux_cancel,
+            commands::tmux::ssh_tmux_remove,
+            commands::tmux::ssh_tmux_prune,
             commands::sysinfo::get_system_info,
             commands::sysinfo::get_connected_system_info,
             commands::fonts::list_system_fonts,

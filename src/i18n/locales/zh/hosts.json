@@ -36,6 +36,8 @@
       "disableReachability": "禁用可达性检查",
       "connectTitle": "连接（或双击）",
       "openFilesTitle": "打开文件（或双击）",
+      "openWebTitle": "打开网页（或双击）",
+      "openWebWindow": "在单独窗口中打开",
       "inUseBy": "正在被 {{name}} 使用",
       "inUseByOverflow_one": "正在被 {{name}} + {{count}} 人使用",
       "inUseByOverflow_other": "正在被 {{name}} + {{count}} 人使用",
@@ -60,10 +62,6 @@
       },
       "draft": {
         "unsaved": "未保存"
-      },
-      "vaultCascade": {
-        "moveDescription": "移动 \"{{folderName}}\" 也会将以下项目移动到 {{targetVaultName}}：",
-        "copyDescription": "复制 \"{{folderName}}\" 也会将以下项目复制到 {{targetVaultName}}："
       },
       "bulk": {
         "executeSnippetOn_one": "在 {{count}} 台主机上执行代码片段",

@@ -7,13 +7,10 @@ import { parseVariables } from "@/services/snippetParser";
 import { snippetScriptText } from "@/services/snippetSteps";
 import { readClipboard } from "@/utils/clipboard";
 import type { Snippet, TerminalSession } from "@/types";
+import { refuseWhilePreviewing, snippetTarget } from "@/services/previewGuard";
+import { isRunnableSession } from "@/utils/sessionType";
 
-/** A session a snippet can run into: connected and not a multiplayer mirror.
- *  Shared so the mobile target-picker gate and sheet stay in lockstep with the
- *  selection used here. */
-export function isRunnableSession(s: Pick<TerminalSession, "status" | "type">): boolean {
-  return s.status === "connected" && s.type !== "multiplayer";
-}
+export { isRunnableSession };
 
 /** The focused tab, when it can take an injection. No fallback to another tab:
  *  injecting into a terminal the user is not looking at is worse than nothing. */
@@ -37,6 +34,7 @@ export interface RunOpts {
 export async function runSnippetIntoSessions(
   snippet: Snippet, sessionIds: string[], execute: boolean, opts: RunOpts,
 ): Promise<boolean> {
+  if (refuseWhilePreviewing(snippetTarget(snippet.id))) return false;
   const all = useSessionStore.getState().sessions;
   const targets = sessionIds
     .map((id) => all.find((s) => s.id === id))
@@ -74,6 +72,7 @@ export async function runSnippetIntoSessions(
  * GLOBAL pending-inject modal (mounted in App.tsx).
  */
 export function runSnippetIntoActiveSession(snippet: Snippet, sessionId?: string): boolean {
+  if (refuseWhilePreviewing(snippetTarget(snippet.id))) return false;
   const sessions = useSessionStore.getState().sessions;
   const active = sessionId
     ? sessions.find((s) => s.id === sessionId && isRunnableSession(s))

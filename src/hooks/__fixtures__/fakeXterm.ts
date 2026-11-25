@@ -45,7 +45,10 @@ export class FakeTerminal {
   loadAddon() {}
   write() {}
   focus() {}
+  scrollToBottom() {}
+  scrollLines() {}
   getSelection() { return ""; }
+  hasSelection() { return false; }
   dispose() {}
   attachCustomKeyEventHandler(fn: (e: KeyboardEvent) => boolean) { keyHandlers.set(this.id, fn); }
   attachCustomWheelEventHandler() {}

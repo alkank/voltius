@@ -8,7 +8,7 @@ import {
   sftpClose,
   sftpUploadBatchTar, sftpDownloadBatchTar, sftpTransferBatchTar,
   sftpExists, fsExists, fsHomeDir, fsCopy, wslHomeDir,
-  sftpRename, sftpDelete, fsRename, fsDelete, sftpCanonicalize,
+  sftpRename, sftpDelete, fsRename, fsDelete,
   pickLocalPath, pickLocalPaths,
 } from "@/services/sftp";
 import { transferItem } from "@/services/sftpTransferCore";
@@ -21,12 +21,14 @@ import { useTransferQueueStore } from "@/stores/transferQueueStore";
 import { useFileClipboardStore, type FileEndpoint } from "@/stores/fileClipboardStore";
 import { buildPasteDeps, executePaste } from "./pasteService";
 import { connectTarget } from "@/services/useSftpDir";
+import { hostDirTarget, openingSftpDir, sftpDirKey } from "@/services/sftpLastDir";
 import { readOnlyTip, refuseReadOnly, useReadOnlyFlips } from "@/services/deviceReadOnly";
 import type { BackendErrorCode } from "@/services/backendErrors";
 import { hostPresentation } from "./hostPresentation";
 import { idToRelease, relinkOf } from "./sideRelink";
 import { cancelKnownHostPrompt } from "@/services/knownHosts";
 import { closedPhase, connectErrorPhase, useConnectRetry } from "@/hooks/useConnectRetry";
+import { revokedPhase, useConnectionRevoked } from "@/hooks/useConnectionRevoked";
 import {
   type HostChoice, type SidePhase, type FileEntry,
   genId,
@@ -132,19 +134,20 @@ export default function SFTPPage() {
     let link: Pick<Extract<SidePhase, { tag: "connected" }>, "route" | "rttMs" | "readOnly"> = {};
     try {
       let cwd = "/";
+      let home: string | undefined;
       if (host.kind === "local") {
         cwd = host.wslDistro ? await wslHomeDir(host.wslDistro) : await fsHomeDir();
       } else {
         opening.current[side] = connectId;
+        const target = hostDirTarget(host);
         try {
-          const target = host.kind === "device" ? { device: host.device } : host.connection;
           const opened = await connectTarget(target, connectId, { interactive: true, relink });
           sftpId = opened.sftpId;
           if (host.kind === "device") link = { route: host.device.route ?? undefined, rttMs: opened.rttMs, readOnly: opened.readOnly };
         } finally {
           if (opening.current[side] === connectId) opening.current[side] = null;
         }
-        if (isCurrent()) cwd = await sftpCanonicalize(sftpId, ".");
+        if (isCurrent()) ({ cwd, home } = await openingSftpDir(sftpId, sftpDirKey(target)));
       }
       if (!isCurrent()) {
         if (sftpId && sftpId !== relink) sftpClose(sftpId).catch(() => {});
@@ -152,7 +155,7 @@ export default function SFTPPage() {
       }
       if (relink && sftpId !== relink) sftpClose(relink).catch(() => {});
       shownSftp.current[side] = sftpId;
-      setPhase({ tag: "connected", sftpId, cwd, selected: [], ...link });
+      setPhase({ tag: "connected", sftpId, cwd, home, selected: [], ...link });
     } catch (e) {
       if (sftpId && sftpId !== relink) sftpClose(sftpId).catch(() => {});
       if (isCurrent()) setPhase({ ...connectErrorPhase(e), host, lostSftpId: relink });
@@ -183,6 +186,14 @@ export default function SFTPPage() {
   useConnectRetry(rightPhase, reconnectSide("right", rightPhase), rightHost);
 
   // ── Detect remote connection loss via Rust sftp-closed event ──────────────
+
+  const revokedHostId = (host: HostChoice | null) => (host?.kind === "remote" ? host.connection.id : undefined);
+  const closeRevokedSide = (side: Side) => () => {
+    releaseSide(side);
+    setPhaseOf(side)(revokedPhase());
+  };
+  useConnectionRevoked(revokedHostId(leftHost), closeRevokedSide("left"));
+  useConnectionRevoked(revokedHostId(rightHost), closeRevokedSide("right"));
 
   useConnectionLoss(leftPhase, setLeftPhase, leftHost);
   useConnectionLoss(rightPhase, setRightPhase, rightHost);

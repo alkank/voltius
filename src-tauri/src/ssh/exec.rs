@@ -189,6 +189,41 @@ pub async fn drain_channel<C: MsgSource, W: AsyncWrite + Unpin>(
     token: Option<&CancellationToken>,
 ) -> Result<(Option<i32>, Vec<u8>), String> {
     let mut err = Vec::new();
+    let code = drain_pipes(
+        channel,
+        out,
+        &mut |pipe, data| match pipe {
+            Pipe::Stdout => {
+                if let Some(f) = on_data.as_mut() {
+                    f(data);
+                }
+            }
+            Pipe::Stderr => {
+                err.extend_from_slice(data);
+                let excess = err.len().saturating_sub(STDERR_KEEP);
+                err.drain(..excess);
+            }
+        },
+        token,
+    )
+    .await?;
+    Ok((code, err))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Pipe {
+    Stdout,
+    Stderr,
+}
+
+/// [`drain_channel`] with stderr handed to `on_chunk` as it arrives instead of collected.
+pub async fn drain_pipes<C: MsgSource, W: AsyncWrite + Unpin>(
+    channel: &mut C,
+    out: &mut W,
+    on_chunk: &mut (dyn FnMut(Pipe, &[u8]) + Send),
+    token: Option<&CancellationToken>,
+) -> Result<Option<i32>, String> {
     let mut code = None;
     loop {
         let msg = match token {
@@ -211,22 +246,49 @@ pub async fn drain_channel<C: MsgSource, W: AsyncWrite + Unpin>(
                     None => write.await,
                 }
                 .map_err(|e| format!("Write error: {e}"))?;
-                if let Some(f) = on_data.as_mut() {
-                    f(&data);
-                }
+                on_chunk(Pipe::Stdout, &data);
             }
-            Some(ChannelMsg::ExtendedData { data, .. }) => {
-                err.extend_from_slice(&data);
-                let excess = err.len().saturating_sub(STDERR_KEEP);
-                err.drain(..excess);
-            }
+            Some(ChannelMsg::ExtendedData { data, .. }) => on_chunk(Pipe::Stderr, &data),
             Some(ChannelMsg::ExitStatus { exit_status }) => code = Some(exit_status as i32),
             Some(ChannelMsg::Close) if code.is_some() => break,
             None => break,
             _ => {}
         }
     }
-    Ok((code, err))
+    Ok(code)
+}
+
+const STDIN_CHUNK: usize = 64 * 1024;
+
+/// Runs `cmd`, feeding it `stdin` (`on_sent` sees each chunk's size) and its output to
+/// `on_chunk`. A cancel stops the command with TERM and closes the channel.
+pub async fn run_cancellable<H: russh::client::Handler>(
+    handle: &Handle<H>,
+    cmd: &str,
+    stdin: &[u8],
+    on_sent: &mut (dyn FnMut(usize) + Send),
+    on_chunk: &mut (dyn FnMut(Pipe, &[u8]) + Send),
+    token: &CancellationToken,
+) -> Result<Option<i32>, String> {
+    let mut channel = open_exec(handle, cmd).await?;
+    let ran = async {
+        for chunk in stdin.chunks(STDIN_CHUNK) {
+            tokio::select! {
+                biased;
+                _ = token.cancelled() => return Err(crate::sftp::TRANSFER_CANCELLED.to_string()),
+                r = channel.data(chunk) => r.map_err(|e| format!("Write error: {e}"))?,
+            }
+            on_sent(chunk.len());
+        }
+        let _ = channel.eof().await;
+        drain_pipes(&mut channel, &mut tokio::io::sink(), on_chunk, Some(token)).await
+    }
+    .await;
+    if ran.is_err() {
+        let _ = channel.signal(russh::Sig::TERM).await;
+    }
+    let _ = channel.close().await;
+    ran
 }
 
 /// The error a non-zero — or missing — exit status deserves, or `Ok` when the
@@ -331,6 +393,34 @@ mod tests {
         let cmd = wrap(Some(&inside), "echo \"$OUTER$INNER\"");
         let out = stdout_within(&handle, &cmd, Duration::from_secs(5)).await;
         assert_eq!(out, Ok("12\n".to_string()));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn run_cancellable_feeds_stdin_in_chunks() {
+        use crate::ssh::test_proc_server::{proc_server, ProcOptions};
+        let (handle, _) = proc_server(ProcOptions::default()).await;
+        let input = vec![b'x'; 3 * STDIN_CHUNK + 5];
+        let (mut sent, mut out) = (Vec::new(), Vec::new());
+        let code = run_cancellable(
+            &handle,
+            "wc -c",
+            &input,
+            &mut |n| sent.push(n),
+            &mut |pipe, data| {
+                if pipe == Pipe::Stdout {
+                    out.extend_from_slice(data);
+                }
+            },
+            &CancellationToken::new(),
+        )
+        .await;
+        assert_eq!(code, Ok(Some(0)));
+        assert_eq!(sent, [STDIN_CHUNK, STDIN_CHUNK, STDIN_CHUNK, 5]);
+        assert_eq!(
+            String::from_utf8_lossy(&out).trim(),
+            input.len().to_string()
+        );
     }
 
     #[test]

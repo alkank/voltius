@@ -222,7 +222,7 @@
       },
       "devices": {
         "mobileSub": "Cihazlarınızın burada dosya açmasına izin verin",
-        "label": "Cihazlar",
+        "label": "Dosya paylaşımı",
         "keywords": ["cihazlar", "dosyalar", "sftp", "paylaşım", "klasörler", "erişim"]
       },
       "sftp": {
@@ -615,7 +615,7 @@
           "teamVaults": "Paylaşılan ekip kasaları ve davetler",
           "builtInRoles": "Yerleşik roller",
           "teamAuditLogs": "Ekip denetim günlükleri",
-          "granularPermissions": "Özel roller, üye ve nesne bazlı izinler",
+          "granularPermissions": "Özel roller, üye ve nesne bazlı izinler, Şu olarak görüntüle önizlemesiyle",
           "teamPolicy": "Ekip politikası: herhangi bir ayarı tüm üyeler için kilitleyin",
           "enrolment": "Toplu dağıtımlar için cihaz kayıt belirteçleri",
           "commercialLicense": "Kendi sunucunuzda barındırma için ticari lisans",
@@ -701,6 +701,10 @@
         "port-forwarding-rule": {
           "label": "Port Yönlendirme",
           "sub": "Kaydedilmiş tünel kuralları"
+        },
+        "plugin": {
+          "label": "Eklentiler",
+          "sub": "Yüklü eklentiler"
         }
       },
       "settingsTitle": "Ayarlar",
@@ -745,7 +749,7 @@
         "resume": "Eşitlemeyi sürdür"
       },
       "devices": {
-        "title": "Cihazlarınız",
+        "title": "Buluttaki kopyalar",
         "footer": "Her cihaz kendi şifreli kopyasını yükler. Bu liste, bu cihazın her birinin son kopyasını okuyup okuyamadığını gösterir.",
         "empty": "Henüz başka bir cihaz eşitlenmedi.",
         "unnamed": "Cihaz {{id}}",
@@ -1082,7 +1086,20 @@
       },
       "persistentSessions": {
         "title": "Kalıcı oturumlar",
-        "desc": "Uzak kabuğu tmux içinde çalıştırarak (tmux yoksa screen kullanılır) kabuğunuzu ve çalışan işlemlerinizi bağlantı kesintilerinde canlı tutar. Sunucuda tmux veya screen gerekir. Bağlantı ayarlarındaki Gelişmiş bölümünden her sunucu için ayrı ayarlanabilir."
+        "desc": "Uzak kabuğu tmux içinde çalıştırarak (tmux yoksa screen kullanılır) kabuğunuzu ve çalışan işlemlerinizi bağlantı kesintilerinde canlı tutar. Sunucuda tmux veya screen gerekir. Bağlantı ayarlarındaki Gelişmiş bölümünden her sunucu için ayrı ayarlanabilir. Sunucuda tmux yoksa Voltius, sunucu ayarlarından kendi tmux'unu (root gerekmeden) kurabilir."
+      },
+      "tmuxAutoUpdate": {
+        "title": "Voltius'un tmux'unu otomatik güncelle",
+        "desc": "Voltius'un tmux kurduğu sunucularda, bağlandığınızda yeni sürümleri kurar. Çalışan oturumlar bitene kadar kendi sürümlerini korur. Her indirme, bu Voltius sürümüyle gelen sağlama toplamına göre doğrulanır. Yalnızca sunucu ayarlarından güncellemek için kapatın."
+      },
+      "voltiusTmux": {
+        "title": "Voltius'un kurduğu tmux",
+        "desc": "tmux {{active}} · ~/.voltius/bin",
+        "available": "{{pin}} mevcut",
+        "stillUsed_one": "{{old}} hâlâ {{count}} oturumda kullanılıyor, bittiğinde kaldırılır",
+        "stillUsed_other": "{{old}} hâlâ {{count}} oturumda kullanılıyor, bitince kaldırılır",
+        "updateNow": "Şimdi güncelle",
+        "installing": "Kuruluyor…"
       },
       "detachedTtl": {
         "title": "Boştaki ayrılmış oturumları kapat",
@@ -1234,6 +1251,9 @@
       "persistentSessions": {
         "label": "Kalıcı Oturumlar"
       },
+      "tmuxAutoUpdate": {
+        "label": "Voltius'un tmux'unu otomatik güncelle"
+      },
       "detachedSessionTtl": {
         "label": "Boştaki Ayrılmış Oturumları Kapat"
       },
@@ -1372,6 +1392,22 @@
     },
     "plugins": {
       "categoryLabel": "Eklenti",
+      "sync": {
+        "installedOne": "{{plugin}}, {{device}} cihazından yüklendi",
+        "installedOneUnknown": "{{plugin}}, başka bir cihazdan yüklendi",
+        "installedMany": "Diğer cihazlarınızdan {{count}} eklenti yüklendi",
+        "removedOne": "{{plugin}} kaldırıldı ({{device}} cihazında kaldırılmıştı)",
+        "removedOneUnknown": "{{plugin}} kaldırıldı (başka bir cihazda kaldırılmıştı)",
+        "removedMany": "{{count}} eklenti kaldırıldı (diğer cihazlarınızda kaldırılmıştı)",
+        "notHere": "Bu cihazda olmasın",
+        "keepHere": "Bu cihazda tut",
+        "blocked": {
+          "localSource": "Bir dosyadan veya URL'den yüklendi, bu yüzden diğer cihazlar alamaz",
+          "managed": "Kuruluşunuz tarafından yönetiliyor",
+          "typeOff": "Eklenti eşitleme, Eşitleme ayarlarında kapalı",
+          "noChannel": "Eklentileri eşitlemek için eşitlemeyi açın veya yerel bir eşitleme grubuna katılın"
+        }
+      },
       "tabs": {
         "installed": "Kurulu ({{count}})",
         "browse": "Göz at",
@@ -1511,6 +1547,7 @@
             "label": "Dosya yaz ve taşı",
             "description": "Kayıtlı SSH/FTP sunucularınızda ve bu bilgisayarda dosya oluşturur, yeniden adlandırır, üzerine yazar ve siler; bunlar arasında dosya kopyalar. Bu, verileri kalıcı olarak yok edebilir."
           },
+          "hostExec": { "label": "Sunucularınızda herhangi bir komut çalıştırma", "description": "Açık olan herhangi bir sunucuda ve bu bilgisayarda sizin adınıza herhangi bir komut çalıştırır ve çıktısını okur. Bu tam kabuk erişimidir: gizli bilgileri okuyabilir, yapılandırmayı değiştirebilir ve verileri kalıcı olarak silebilir." },
           "audit": {
             "label": "Denetim olayları kaydet",
             "description": "Denetim günlüğünüze, yaptığı işlemleri açıklayan kayıtlar ekler. Ekip kasasındaki bir sunucu için bu kayıtlar o ekibin sunucusuna da gönderilir."

@@ -36,6 +36,8 @@
       "disableReachability": "Отключить проверку доступности",
       "connectTitle": "Подключиться (или двойной клик)",
       "openFilesTitle": "Открыть файлы (или двойной клик)",
+      "openWebTitle": "Открыть веб-страницу (или двойной клик)",
+      "openWebWindow": "Открыть в отдельном окне",
       "inUseBy": "Используется пользователем {{name}}",
       "inUseByOverflow_one": "Используется пользователем {{name}} + ещё {{count}} человек",
       "inUseByOverflow_few": "Используется пользователем {{name}} + ещё {{count}} человека",
@@ -62,10 +64,6 @@
       },
       "draft": {
         "unsaved": "Не сохранено"
-      },
-      "vaultCascade": {
-        "moveDescription": "При перемещении \"{{folderName}}\" следующие элементы также будут перемещены в {{targetVaultName}}:",
-        "copyDescription": "При копировании \"{{folderName}}\" следующие элементы также будут скопированы в {{targetVaultName}}:"
       },
       "bulk": {
         "executeSnippetOn_one": "Выполнить сниппет на {{count}} хосте",

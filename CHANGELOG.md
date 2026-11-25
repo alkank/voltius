@@ -7,6 +7,160 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.84.1] - 2026-11-24
+
+### Fixed
+
+- On desktop, the terminal takes the keyboard again when you come back to it from the SFTP view or a split tab, so you can type without clicking into it first (#940)
+
+## [0.84.0] - 2026-11-24
+
+### Added
+
+- Persistent sessions on hosts without a recent tmux: Voltius offers to install its own tmux in ~/.voltius/bin (no root), so full-screen apps, mouse and true colour work. It keeps that copy up to date unless you turn it off in Settings → Hosts (#942)
+
+## [0.83.1] - 2026-11-24
+
+### Changed
+
+- On phones, panning cut-off lines in full-screen apps is now a two-finger sideways drag, and a one-finger sideways swipe switches sessions everywhere again. Two fingers spreading or closing still zoom (#938)
+
+## [0.83.0] - 2026-11-24
+
+### Added
+
+- On phones, a sideways drag in full-screen apps such as less, vim and htop sends Left/Right arrows, so lines cut off by `systemctl` and `journalctl` (which page through `less -S`) can be panned. In the normal shell a sideways swipe still switches sessions (#938)
+
+## [0.82.0] - 2026-11-24
+
+### Added
+
+- On phones, a "Jump to bottom" pill appears while you read the terminal's scrollback; one tap returns to the live prompt. A released scroll swipe now keeps gliding instead of stopping dead (#932)
+- On Android, with a physical or Bluetooth keyboard attached, the extra-keys row is replaced by a floating button that opens the keys drawer, giving the terminal more room (#933)
+
+### Changed
+
+- Updated i18next to 26.3.4 (#937)
+
+## [0.81.0] - 2026-11-24
+
+### Added
+
+- On phones, edit files from SFTP: Edit in a file's actions opens it full screen with Save and Auto-save. Leaving with unsaved changes asks to save or discard; read-only device shares open read-only (#923)
+- The SFTP browser reopens the folder you last browsed on each host instead of starting at home, on desktop and mobile. If the folder is gone it falls back to home (#923)
+- On Android, a keys drawer at the end of the extra-keys row: Nav (Home, End, PgUp, PgDn, Ins, Del), readline shortcuts, F1–F12 and the panel shortcuts, plus a Shift latch next to Ctrl and Alt (#919)
+- On phones, a dropped session reconnects under a slim banner at the top; the terminal output stays visible and scrollable instead of being hidden by a full-screen overlay (#922)
+
+### Fixed
+
+- On Android, Enter from the soft keyboard always sends a carriage return, so it works in nano, and typing scrolls the terminal back to the prompt (#920, #921)
+- On Android, the Ctrl and Alt latch (and Volume Down as Ctrl) now applies to Enter, Backspace, Delete and arrow keys from the keyboard, and pressing a key no longer throws away a text selection (#919)
+- On Android, physical and Bluetooth keyboards type into the terminal, including Ctrl/Alt combinations, F-keys and Esc (#922)
+- On phones, swiping scrolls full-screen apps such as vim, less, htop and tmux, and a double tap is a double click in apps that use the mouse, such as mc (#922)
+- On Android, the dragged selection handle stays on screen while the selection autoscrolls past one screen (#892)
+
+## [0.80.0] - 2026-11-21
+
+### Added
+
+- Web (HTTP/HTTPS) hosts: open a host's web interface (Proxmox, a router, a NAS) in a tab next to its SSH sessions, from the host list or quick connect (`https host:port`). Self-signed HTTPS certificates are pinned on first use and listed under Known Hosts; a different certificate later is refused. Desktop only (#918)
+
+### Fixed
+
+- Team vaults: an app that is already running now picks up a rotated team key right away, instead of keeping the old key until it restarts (#912)
+- Team vaults: a newly invited Owner or Manager no longer creates a replacement team key on sign-in, which could leave existing members unable to see shared hosts (#911)
+- Team vaults: items that cannot be decrypted are now reported, with a count on the vault pages, instead of disappearing silently or showing the vault as empty (#913)
+
+## [0.79.0] - 2026-11-18
+
+### Added
+
+- On iPhone and iPad, upload files to SFTP: tap Upload to pick photos or files, or drag files onto the SFTP panel. Large files upload in chunks and can be cancelled (#910)
+
+### Changed
+
+- The iOS app icon is now the borderless one used on Android, so its edges are no longer cut off on the App Store and home screen (#907)
+
+### Fixed
+
+- On iOS, the command palette no longer lists settings pages that only exist on desktop (#908)
+- Settings no longer shows two lists both called devices: the Devices section is now "File sharing" and Sync's "Your devices" is now "Cloud copies" (#909)
+
+## [0.78.0] - 2026-11-18
+
+### Added
+
+- Host environment variables accept a pasted .env file: paste `KEY=value` lines into any key field to add them all at once, or switch the panel to its .env view to edit every variable as text with syntax colouring. Lines that are not valid variables are listed and ignored. "Copy as .env" and "Download .env" export them (#905)
+- .env files opened in the remote file editor use the same colouring: keys, values, comments and invalid lines (#905)
+
+### Fixed
+
+- Host environment variable values no longer show in the terminal, in the remote shell history or in session logs when connecting. They now reach the host through a private temporary file that deletes itself once loaded (#906)
+- The iOS App Store build carries the approved French encryption declaration, so the app can be listed in France (#904)
+
+## [0.77.0] - 2026-11-17
+
+### Added
+
+- Installing or uninstalling a plugin now does the same on your other devices. Each plugin card has a "Keep on this device only" / "Sync to my devices" button, and a toast on the other device lets you skip an install or keep a removed plugin there. Plugins installed by your organisation, from a local file or URL, and plugin updates do not sync (#902)
+- Double-click the handle between split panes to reset that split to the middle (#903)
+
+### Fixed
+
+- On Windows, starting a scan in the Disk Usage plugin no longer crashes the app (#898)
+- On Android, a long-press while the keyboard is open now selects the text you pressed, and the terminal no longer flickers when the keyboard opens or closes (#900)
+- Members page toolbar buttons match the other pages, Invite › People rows no longer wrap, and the role filter chips are readable (#901)
+- Choice chips and cards across the app now show an edge on hover, and Omni search tiles use white icons (#899)
+
+## [0.76.1] - 2026-11-17
+
+### Changed
+
+- The default Voltius dark theme separates surfaces more clearly: pills, chips and secondary buttons stand out from panels, and borders are a soft translucent white (#896)
+
+### Fixed
+
+- In object permissions, the selected subject (Everyone, a role or a member) and the Allow / Inherit / Deny state are now easy to see, and selected role chips, including Member, are clearly marked (#896)
+- Hovering a theme card in Settings › Appearance no longer hides its outline, enabled plugins are outlined more strongly than disabled ones, and Import source choices show an edge on hover (#897)
+
+## [0.76.0] - 2026-11-16
+
+### Added
+
+- View as member and Preview as role, on Business teams. An admin sees a team vault exactly as a member or a role sees it, read-only. Items they cannot see show as faded placeholders, Why explains any item, and access changes can be tried as a draft, then saved or discarded. On desktop it opens from a member's panel, the Members list menu or a role card. On mobile it opens from the member screen or vault settings › Roles. Needs the matching server update (#891, #895)
+- Native Members screens on mobile: a members list with search, a selection mode for changing roles or removing several people at once, an Invite button, and a member screen with roles, permission overrides and the member's vault key. More › Members and vault settings › Members now open the same list (#893)
+- Moving or copying an item to another vault brings what it references with it: a host's jump hosts and startup snippets, a snippet's nested snippets and a rule's hosts (#890)
+- Plugins can run a command on a session's host and read its output, behind a new "Run any command on your hosts" permission (#894)
+
+### Fixed
+
+- When a team vault loses a host or your Connect permission, or you leave the team, open terminals, port forwards and SFTP browsers on that host now close (#888)
+- On Windows, accounts no longer fail to save to the account switcher with a "longer than the platform limit" error (#887)
+- "Linked to" now appears for identities in team vaults, and on keys (#886)
+- A Teams or Business owner with no seat cap now sees unlimited seats in Settings › Account instead of 3 (#889)
+- On mobile, a long-press in the terminal no longer pastes the clipboard, and the Paste button now appears when you long-press an empty cell (#892)
+
+## [0.75.1] - 2026-11-15
+
+### Fixed
+
+- A copied folder keeps its icon and colour, along with those of its subfolders, whether pasted in the same vault or another one (#885)
+
+## [0.75.0] - 2026-11-15
+
+### Added
+
+- Invite screens show the seats of the team you are inviting into, and ∞ when that team has no seat cap. An own Teams or Business plan with no cap now reads as unlimited in Settings › Account. Needs the matching server update (#882)
+
+### Changed
+
+- Permission rows show the effective result in colour, green for allowed and red for denied, including when an explicit Allow or Deny is set. On an object's Everyone and role tabs, "with exceptions" appears when a more specific role or member rule changes the result (#883)
+
+### Fixed
+
+- On mobile, snippets and folders have a Permissions section, as on desktop (#884)
+- A folder copied in one vault can be pasted after switching to another vault. It was reported as gone and skipped, and its nested folders and their contents were dropped (#880)
+
 ## [0.74.0] - 2026-11-14
 
 ### Changed

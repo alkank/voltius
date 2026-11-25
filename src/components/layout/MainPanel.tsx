@@ -22,6 +22,7 @@ import AuditLogsPage from "@/components/logs/AuditLogsPage";
 import { Icon } from "@iconify/react";
 import { useHostPingPolling } from "@/hooks/useHostPingPolling";
 import { EmptySplitPane } from "@/components/panes/PaneTerminal";
+import { WebPane } from "@/components/panes/WebPane";
 import { PaneView } from "@/components/panes/PaneView";
 import { usePaneDragController } from "@/components/panes/usePaneDragController";
 import { DropZones } from "@/components/panes/DropZones";
@@ -72,6 +73,7 @@ const SessionTab = memo(function SessionTab({
 }) {
   // Hidden under a vault page, or it refits to the vault layout and back.
   const visible = !showSplitWorkspace && selected && !covered;
+  const shown = selected && !covered && !sftpPanelOpen;
   const onClosed = useCallback(
     (remoteExit: boolean) => sessionClosed(session.type, session.id, remoteExit),
     [session.type, session.id],
@@ -81,13 +83,15 @@ const SessionTab = memo(function SessionTab({
       <SessionConnectionOverlay session={session} />
       {session.type === "multiplayer" ? (
         <div className="absolute inset-0 flex flex-col">
-          <MultiplayerTerminalView localSessionId={session.id} active={selected && !covered} visible={visible} />
+          <MultiplayerTerminalView localSessionId={session.id} active={shown} visible={visible} />
           <MultiplayerBar localSessionId={session.id} />
         </div>
+      ) : session.type === "web" ? (
+        <WebPane session={session} visible={visible && !covered && !sftpPanelOpen} />
       ) : (
         <HostAwareTerminalView
           session={session}
-          active={selected && session.status === "connected" && !covered}
+          active={shown && session.status === "connected"}
           visible={visible}
           statusBarVisible={isStatusBarVisible({
             sessionId: session.id,

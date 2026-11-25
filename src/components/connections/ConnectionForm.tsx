@@ -2,7 +2,7 @@ import { forwardRef, type RefAttributes, useCallback, useEffect, useImperativeHa
 import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
 import type { ConnectionFormData, AuthType, JumpHost, EnvVar, ProxyOverride, ConnectionType, PortKnockSettings } from "@/types";
-import { parseWebdavUrl } from "@/utils/connectionType";
+import { parseWebdavUrl, webDefaultPort } from "@/utils/connectionType";
 import type { KeepalivePreset } from "@/utils/keepalive";
 import { useKeepaliveSelect } from "@/hooks/useKeepaliveSelect";
 import { useIdentityStore } from "@/stores/identityStore";
@@ -65,8 +65,9 @@ import {
   formIdentifierProps,
 } from "@/components/shared/Panel";
 import { YouConnectAsRow } from "./YouConnectAsRow";
+import MuxStatus from "./MuxStatus";
 import { FieldError, useReportBlocked, useRequiredField, type MobileEditFormProps } from "@/components/shared/fieldValidation";
-import { SecretInput, TagsAndFolderFields } from "@/components/shared/vaultObjectForm";
+import { SecretInput, TagsAndFolderFields, vaultPickHandler } from "@/components/shared/vaultObjectForm";
 import { normalizeNotes } from "@/components/notes/notesText";
 import {
   AdvancedDisclosure,
@@ -89,10 +90,10 @@ type Props = ConnectionFormProps & MobileEditFormProps & {
   hideChrome?: boolean;
 };
 
-type Protocol = "ssh" | "ftp" | "webdav";
-const DEFAULT_PORT: Record<Exclude<Protocol, "webdav">, number> = { ssh: 22, ftp: 21 };
-const DEFAULT_USERNAME: Record<Protocol, string> = { ssh: "root", ftp: "", webdav: "" };
-const initialProtocol = (type?: ConnectionType): Protocol => (type === "ftp" || type === "webdav" ? type : "ssh");
+type Protocol = "ssh" | "ftp" | "webdav" | "web";
+const DEFAULT_PORT: Record<Exclude<Protocol, "webdav">, number> = { ssh: 22, ftp: 21, web: 443 };
+const DEFAULT_USERNAME: Record<Protocol, string> = { ssh: "root", ftp: "", webdav: "", web: "" };
+const initialProtocol = (type?: ConnectionType): Protocol => (type === "ftp" || type === "webdav" || type === "web" ? type : "ssh");
 
 const USER_HOST_RE = /^([^\s@]+)@([^\s@:]+)(?::(\d{1,5}))?$/;
 
@@ -114,8 +115,10 @@ const ConnectionFormEditor = forwardRef<ConnectionFormHandle, Props & EditAccess
   const [username, setUsername] = useState(initial?.username ?? DEFAULT_USERNAME[protocol]);
   const [ftpSecure, setFtpSecure] = useState(initial?.ftp_secure ?? false);
   const [webdavUrl, setWebdavUrl] = useState(initial?.webdav_url ?? "");
+  const [webSecure, setWebSecure] = useState(initial?.web_secure ?? true);
   const isFtp = protocol === "ftp";
   const isWebdav = protocol === "webdav";
+  const isWeb = protocol === "web";
   const fileOnly = protocol !== "ssh";
   const webdavTarget = isWebdav ? parseWebdavUrl(webdavUrl) : null;
   const [tags, setTags] = useState<string[]>(initial?.tags ?? []);
@@ -149,7 +152,6 @@ const ConnectionFormEditor = forwardRef<ConnectionFormHandle, Props & EditAccess
   const [proxyOverride, setProxyOverride] = useState<ProxyOverride | null>(initial?.proxy ?? null);
   const [proxyPassword, setProxyPassword] = useState("");
   const [proxyPasswordSaved, setProxyPasswordSaved] = useState(false);
-  const hostCommands = useHostCommandFields(initial);
   const [keepalivePreset, setKeepalivePreset] = useState<KeepalivePreset | "">(initial?.keepalive_preset ?? "");
   const [persistSession, setPersistSession] = useState<"" | "on" | "off">(
     initial?.persist_session === undefined ? "" : initial.persist_session ? "on" : "off",
@@ -164,6 +166,7 @@ const ConnectionFormEditor = forwardRef<ConnectionFormHandle, Props & EditAccess
   const [showAdvanced, setShowAdvanced] = useState(hasAdvanced);
   const shell = useConnectionFormShell(initial, placement);
   const { vaultId, pickVault, folderId, keepSavedOnCancel, isPinned, togglePin } = shell;
+  const hostCommands = useHostCommandFields(initial, vaultId);
   const userEditedRef = useRef(false);
   const prevVaultIdRef = useRef(vaultId);
   const passwordDirty = useRef(false);
@@ -184,6 +187,10 @@ const ConnectionFormEditor = forwardRef<ConnectionFormHandle, Props & EditAccess
       prevVaultIdRef.current = vaultId;
       setIdentityId(null);
       setKeyId(null);
+      setJumpHosts((hops) => hops.filter((hop) => {
+        const target = findAnyConnection(hop.connection_id);
+        return !target || (target.vault_id ?? "personal") === hostCommands.vaultId;
+      }));
     }
   }, [vaultId]);
   const setActiveNav = useUIStore((s) => s.setActiveNav);
@@ -246,7 +253,7 @@ const ConnectionFormEditor = forwardRef<ConnectionFormHandle, Props & EditAccess
         data: {
           name: name.trim() || undefined,
           host: webdavTarget?.host ?? host,
-          port: webdavTarget?.port ?? (port || DEFAULT_PORT.ftp),
+          port: webdavTarget?.port ?? (port || (isWeb ? webDefaultPort(webSecure) : DEFAULT_PORT.ftp)),
           username,
           auth_type: "password",
           tags,
@@ -254,7 +261,11 @@ const ConnectionFormEditor = forwardRef<ConnectionFormHandle, Props & EditAccess
           vault_id: resolveVaultIdForSave(vaultId),
           icon,
           connection_type: protocol,
-          ...(isFtp ? { ftp_secure: ftpSecure } : { webdav_url: webdavTarget?.url, proxy: proxyOverride ?? undefined }),
+          ...(isFtp
+            ? { ftp_secure: ftpSecure }
+            : isWeb
+              ? { web_secure: webSecure }
+              : { webdav_url: webdavTarget?.url, proxy: proxyOverride ?? undefined }),
           notes: normalizeNotes(notes),
         } as ConnectionFormData,
         secrets: {
@@ -326,7 +337,7 @@ const ConnectionFormEditor = forwardRef<ConnectionFormHandle, Props & EditAccess
 
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => schedule(), [name, host, port, username, protocol, ftpSecure, webdavUrl, password, privateKey, passphrase, identityId, keyId, folderId, tags, vaultId, jumpHosts, envVars, agentForwarding, legacyAlgorithms, hostCommands.preCommand, hostCommands.postCommand, hostCommands.preSnippetId, hostCommands.postSnippetId, hostCommands.askVarsEachTime, hostCommands.terminalEncoding, distro, icon, pingDisabled, shellIntegration, keepalivePreset, persistSession, proxyOverride, proxyPassword, portKnock, knockSteps, notes]);
+  useEffect(() => schedule(), [name, host, port, username, protocol, ftpSecure, webSecure, webdavUrl, password, privateKey, passphrase, identityId, keyId, folderId, tags, vaultId, jumpHosts, envVars, agentForwarding, legacyAlgorithms, hostCommands.preCommand, hostCommands.postCommand, hostCommands.preSnippetId, hostCommands.postSnippetId, hostCommands.askVarsEachTime, hostCommands.terminalEncoding, distro, icon, pingDisabled, shellIntegration, keepalivePreset, persistSession, proxyOverride, proxyPassword, portKnock, knockSteps, notes]);
 
   // Left on, a switch whose sequence the server refused fails every teammate's connect.
   useEffect(() => {
@@ -508,7 +519,7 @@ const ConnectionFormEditor = forwardRef<ConnectionFormHandle, Props & EditAccess
         <PanelHeader
           icon={initial ? "lucide:pencil" : "lucide:plus"}
           title={initial ? t("connections.form.titleEdit") : t("connections.form.titleNew")}
-          subtitle={<VaultPicker vaultId={vaultId} onChange={(id) => pickVault(id, markDirty)} disabled={readOnly} />}
+          subtitle={<VaultPicker vaultId={vaultId} onChange={vaultPickHandler({ existing: !!initial, onMoveToVault, flush, pick: (id) => pickVault(id, markDirty) })} disabled={readOnly} />}
           onClose={handleClose}
           saveState={initial ? saveState : undefined}
           actions={initial ? (
@@ -536,6 +547,7 @@ const ConnectionFormEditor = forwardRef<ConnectionFormHandle, Props & EditAccess
                   { value: "ssh", label: t("connections.form.protocolSsh") },
                   { value: "ftp", label: t("connections.form.protocolFtp") },
                   { value: "webdav", label: t("connections.form.protocolWebdav") },
+                  { value: "web", label: t("connections.form.protocolWeb") },
                 ]}
                 onChange={(v) => {
                   markDirty();
@@ -602,6 +614,18 @@ const ConnectionFormEditor = forwardRef<ConnectionFormHandle, Props & EditAccess
                 </LockedField>
               </div>
             )}
+            {isWeb && (
+              <SettingRow icon="lucide:shield" label={t("connections.form.httpsToggle")}>
+                <Toggle
+                  checked={webSecure}
+                  onChange={(v) => {
+                    markDirty();
+                    setWebSecure(v);
+                    setPort((p) => (p === webDefaultPort(!v) ? webDefaultPort(v) : p));
+                  }}
+                />
+              </SettingRow>
+            )}
             {isWebdav && proxyFields}
             {!fileOnly && (<>
             <AdvancedDisclosure
@@ -646,19 +670,23 @@ const ConnectionFormEditor = forwardRef<ConnectionFormHandle, Props & EditAccess
                   onChange={(v) => { markDirty(); setKeepalivePreset(v as KeepalivePreset | ""); }}
                 />
                 {proxyFields}
-                <OverrideRow
-                  icon="lucide:layers"
-                  label={t("connections.form.persistentSession")}
-                  locked={persistLock.locked}
-                  value={persistSession}
-                  options={persistOptions}
-                  onChange={(v) => { markDirty(); setPersistSession(v as "" | "on" | "off"); }}
-                />
+                <div>
+                  <OverrideRow
+                    icon="lucide:layers"
+                    label={t("connections.form.persistentSession")}
+                    locked={persistLock.locked}
+                    value={persistSession}
+                    options={persistOptions}
+                    onChange={(v) => { markDirty(); setPersistSession(v as "" | "on" | "off"); }}
+                  />
+                  <MuxStatus connectionId={initial?.id} persistOn={persistSession === "" ? globalPersist : persistSession === "on"} />
+                </div>
 
             </AdvancedDisclosure>
             </>)}
           </FormSection>
 
+          {!isWeb && (
           <FormSection label={fileOnly ? t("connections.form.sectionCredentials") : t("connections.form.sectionIdentity")}>
             {!fileOnly && (
             <LockedField
@@ -769,6 +797,7 @@ const ConnectionFormEditor = forwardRef<ConnectionFormHandle, Props & EditAccess
 
             {initial && !fileOnly && <YouConnectAsRow connection={initial} credential={credential} />}
           </FormSection>
+          )}
 
           <FormSection label={t("connections.common.general")}>
             <div>
@@ -834,6 +863,8 @@ const ConnectionFormEditor = forwardRef<ConnectionFormHandle, Props & EditAccess
 
       <SlideOver open={showChaining}>
         <JumpHostsPanel
+          vaultId={hostCommands.vaultId}
+          hostId={initial?.id}
           jumpHosts={jumpHosts}
           onChange={(updated) => { markDirty(); setJumpHosts(updated); }}
           onBack={() => setShowChaining(false)}

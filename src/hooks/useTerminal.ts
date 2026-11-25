@@ -1,4 +1,4 @@
-import { activateTerminal, disposeClosedTerminals, reattachTerminal, setTerminalVisible, useTerminalMount, type CachedTerminal } from "@/components/terminal/terminalContainer";
+import { activateTerminal, disposeClosedTerminals, fitOrDefer, holdTerminalFit, reattachTerminal, setTerminalVisible, useTerminalMount, type CachedTerminal } from "@/components/terminal/terminalContainer";
 import { useEffect, useCallback } from "react";
 import { Terminal, type IBufferCell, type IBufferLine, type IDisposable } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
@@ -41,6 +41,7 @@ import { getPlatform } from "@/utils/platform";
 import { createOutputDecoder, encodeTerminalInput, type OutputDecoder } from "@/utils/terminalEncoding";
 import i18n from "@/i18n";
 import { pasteClipboardImage } from "@/services/terminalImagePaste";
+import { isPlainSsh, tmuxOnConnect } from "@/services/tmuxOnConnect";
 
 interface UseTerminalOptions {
   sessionId: string;
@@ -482,9 +483,18 @@ export function getTerminalDims(sessionId: string): { cols: number; rows: number
  *  Fast-path complement to the per-container ResizeObserver: fires immediately on the
  *  caller's frame rather than after the observer's debounce, for snappier keyboard reflow. */
 export function refitSession(sessionId: string): void {
+  fitSession(sessionId, fitOrDefer);
+}
+
+/** Freeze a session's grid size across a viewport resize (e.g. the keyboard closing under a long-press). */
+export function holdSessionFit(sessionId: string, held: boolean): void {
+  fitSession(sessionId, (entry) => holdTerminalFit(entry, held));
+}
+
+function fitSession(sessionId: string, fit: (entry: CacheEntry) => void): void {
   const entry = terminalCache.get(sessionId);
   if (!entry) return;
-  try { entry.fitAddon.fit(); } catch { /* container not laid out yet */ }
+  try { fit(entry); } catch { /* container not laid out yet */ }
 }
 
 /** Programmatically send input to a session's PTY (used by the mobile extra-keys row).
@@ -509,6 +519,8 @@ export function writeToSession(sessionId: string, data: string): void {
   if (!entry || !sessionAcceptsInput(sessionId)) return;
   feedHistory(sessionId, entry.echoProbe, "addInput", data);
   sendSessionInput(sessionId, entry.sessionType, encodeTerminalInput(data, entry.encoding));
+  // Bypasses xterm's onData, so its scrollOnUserInput never fires; a live selection stays put.
+  if (!entry.terminal.hasSelection() && document.getSelection()?.isCollapsed !== false) entry.terminal.scrollToBottom();
 }
 
 /** Whether the session's xterm is in application-cursor-keys mode (DECCKM).
@@ -530,7 +542,10 @@ export interface TerminalApi {
   line(i: number): IBufferLine | undefined;
   font(): { family: string; size: number };
   scrollToLine(line: number): void;
+  scrollToBottom(): void;
   mouseMode(): boolean;
+  /** Full-screen apps (vim, less, htop, tmux) run in the alternate buffer, which has no scrollback. */
+  alternateScreen(): boolean;
   paste(text: string): void;
 }
 
@@ -556,7 +571,9 @@ export function getTerminalApi(sessionId: string): TerminalApi | null {
     line: (i) => term.buffer.active.getLine(i),
     font: () => ({ family: term.options.fontFamily ?? "monospace", size: term.options.fontSize ?? 14 }),
     scrollToLine: (line) => term.scrollToLine(line),
+    scrollToBottom: () => term.scrollToBottom(),
     mouseMode: () => term.modes.mouseTrackingMode !== "none",
+    alternateScreen: () => term.buffer.active.type === "alternate",
     paste: (text) => term.paste(text),
   };
 }
@@ -1152,6 +1169,8 @@ export function useTerminal({ sessionId, sessionType, onClosed, inputGate, encod
         unlistenPromises.push(
           onSshMuxMode(sessionId, (mode) => {
             if (mode.control && !queryGuard) queryGuard = suppressTerminalQueries(term);
+            const session = useSessionStore.getState().sessions.find((s) => s.id === sessionId);
+            if (isPlainSsh(session)) tmuxOnConnect(sessionId, session.connectionId, session.connectionName, mode);
           }),
         );
       }

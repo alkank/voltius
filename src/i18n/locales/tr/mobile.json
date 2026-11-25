@@ -18,12 +18,36 @@
       "newFolderTitle": "Yeni klasör"
     },
     "terminalGestures": {
-      "paste": "Yapıştır"
+      "paste": "Yapıştır",
+      "jumpToBottom": "En alta git"
     },
     "terminalTopBar": {
       "exitAriaLabel": "Terminalden çık",
       "newSessionAriaLabel": "Yeni oturum",
       "panelsAriaLabel": "Paneller"
+    },
+    "keysDrawer": {
+      "toggleAriaLabel": "Daha fazla tuş",
+      "tabs": {
+        "nav": "Gezinme",
+        "edit": "Düzen",
+        "fn": "Fn",
+        "panels": "Paneller"
+      },
+      "captions": {
+        "lineStart": "satır başı",
+        "lineEnd": "satır sonu",
+        "wordLeft": "kelime ←",
+        "wordRight": "kelime →",
+        "search": "ara",
+        "clear": "temizle",
+        "deleteWordLeft": "kelime sil ←",
+        "deleteWordRight": "kelime sil →",
+        "deleteToStart": "başa kadar sil",
+        "deleteToEnd": "sona kadar sil",
+        "interrupt": "kes",
+        "endInput": "girdi sonu"
+      }
     },
     "panelItems": {
       "sftp": "SFTP"
@@ -135,10 +159,8 @@
       "permissionDenied": "İzin reddedildi",
       "goUp": "Yukarı çık",
       "emptyFolder": "Klasör boş",
-      "selectedCount": "{{count}} seçildi",
       "downloadSelectedAriaLabel": "Seçilenleri indir",
       "deleteSelectedAriaLabel": "Seçilenleri sil",
-      "clearSelectionAriaLabel": "Seçimi temizle",
       "copyToOtherPane": "Diğer bölmeye kopyala",
       "download": "İndir",
       "details": "Ayrıntılar",
@@ -159,10 +181,8 @@
       "newFileOption": "Yeni dosya",
       "folderNamePlaceholder": "Klasör adı",
       "fileNamePlaceholder": "Dosya adı",
-      "selectAll": "Tümünü seç",
       "onePane": "Tek panel",
       "twoPanes": "İki panel",
-      "moreActions": "Diğer işlemler",
       "itemActions": "{{name}} için işlemler"
     },
     "folders": {
@@ -285,6 +305,41 @@
         "delete": "Kasayı ve içindeki her şeyi siler",
         "deleteTeam": "Tüm üyeler için siler",
         "leave": "Bu kasaya erişiminizi kaldırın"
+      }
+    },
+    "viewAs": {
+      "editAccess": "Erişimi düzenle",
+      "accessSubtitle": "Değişiklikler bu panelin arkasında önizlenir. Henüz hiçbir şey kaydedilmedi.",
+      "areas": {
+        "hosts": "Sunucular",
+        "keychain": "Anahtar zinciri",
+        "snippets": "Kod parçacıkları",
+        "portForwarding": "Port yönlendirme",
+        "sessions": "Oturumlar",
+        "members": "Üyeler",
+        "logs": "Denetim günlüğü"
+      }
+    },
+    "selection": {
+      "selectedCount": "{{count}} seçildi",
+      "clearSelectionAriaLabel": "Seçimi temizle",
+      "selectAll": "Tümünü seç",
+      "moreActions": "Diğer işlemler"
+    },
+    "members": {
+      "selectSelf": "Kendinizi seçemezsiniz",
+      "selectOwner": "Bir sahibin rollerini değiştiremez veya onu kaldıramazsınız",
+      "assignRole": "Rol ata",
+      "removeRole": "Rolü kaldır",
+      "pickRole": "Bir rol seçin",
+      "keyHeld": "Kasa anahtarı var",
+      "keyAwaiting": "Kasa anahtarını bekliyor",
+      "alreadyAssigned": "Zaten atanmış",
+      "notAssigned": "Atanmamış",
+      "keyNoAccess": "Kasa anahtarına erişim yok: Bağlan izni yok",
+      "invite": {
+        "resend": "Daveti yeniden gönder",
+        "revoke": "Daveti iptal et"
       }
     }
   }

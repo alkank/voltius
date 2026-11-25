@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { assertNotPreviewing } from "@/services/previewGuard";
 import type { Connection, ConnectionFormData } from "@/types";
 import * as api from "@/services/connections";
 import { syncAfterEdit } from "@/stores/syncAfterEdit";
@@ -14,6 +15,7 @@ import { retagPersonal } from "@/stores/retagPersonal";
 import { managedOwnedOf } from "@/stores/sshConfigStore";
 import { keepOwned } from "@/services/sshConfig/hostFields";
 import { useTeamObjectPrefsStore } from "@/stores/teamObjectPrefsStore";
+import { useHostMuxStore } from "@/stores/hostMuxStore";
 
 /** "linux" is detection's fallback for an unrecognised OS, so it never replaces a saved distro. */
 export function detectionChangesDistro(saved: string | undefined, detected: string): boolean {
@@ -45,7 +47,7 @@ export function connectionToFormData(c: Connection): ConnectionFormData {
     keepalive_preset: c.keepalive_preset, persist_session: c.persist_session, proxy: c.proxy,
     connection_type: c.connection_type, serial_port: c.serial_port, serial_baud: c.serial_baud,
     serial_data_bits: c.serial_data_bits, serial_parity: c.serial_parity, serial_stop_bits: c.serial_stop_bits,
-    serial_flow_control: c.serial_flow_control, serial_auto_reconnect: c.serial_auto_reconnect, ftp_secure: c.ftp_secure,
+    serial_flow_control: c.serial_flow_control, serial_auto_reconnect: c.serial_auto_reconnect, ftp_secure: c.ftp_secure, web_secure: c.web_secure,
     webdav_url: c.webdav_url,
     notes: c.notes,
     port_knock: c.port_knock,
@@ -81,6 +83,7 @@ export function connectionFromForm(
     serial_flow_control: data.serial_flow_control ?? prev?.serial_flow_control,
     serial_auto_reconnect: data.serial_auto_reconnect ?? prev?.serial_auto_reconnect,
     ftp_secure: data.ftp_secure ?? prev?.ftp_secure,
+    web_secure: data.web_secure ?? prev?.web_secure,
     webdav_url: data.webdav_url ?? prev?.webdav_url,
     created_at: prev?.created_at ?? now,
     last_used_at: prev?.last_used_at ?? null,
@@ -128,6 +131,7 @@ export const useConnectionStore = create<ConnectionStore>((set, get) => ({
     set((s) => ({ teamConnections: clearTeamMapEntry(s.teamConnections, teamId) })),
 
   saveConnection: async (data) => {
+    assertNotPreviewing();
     if (isTeamVaultId(data.vault_id)) {
       const now = new Date().toISOString();
       const conn = connectionFromForm(data, { id: crypto.randomUUID(), now });
@@ -161,6 +165,7 @@ export const useConnectionStore = create<ConnectionStore>((set, get) => ({
   },
 
   updateConnection: async (id, input) => {
+    assertNotPreviewing();
     const existing = findAnyConnection(id);
     const data = existing ? keepOwned(existing, input, managedOwnedOf(id)) : input;
     const teamEntry = findTeamEntry(get().teamConnections, id);
@@ -222,6 +227,8 @@ export const useConnectionStore = create<ConnectionStore>((set, get) => ({
   },
 
   deleteConnection: async (id) => {
+    assertNotPreviewing();
+    useHostMuxStore.getState().forget(id);
     const teamEntry = findTeamEntry(get().teamConnections, id);
     if (teamEntry) {
       const { teamId, item: prev } = teamEntry;
@@ -307,6 +314,7 @@ export const useConnectionStore = create<ConnectionStore>((set, get) => ({
   },
 
   renameTag: async (oldName, newName) => {
+    assertNotPreviewing();
     await retagConnections(oldName, (tags) => tags.map((t) => (t === oldName ? newName : t)));
 
     useHistoryStore.getState().push({
@@ -317,6 +325,7 @@ export const useConnectionStore = create<ConnectionStore>((set, get) => ({
   },
 
   deleteTag: async (name) => {
+    assertNotPreviewing();
     const retagged = await retagConnections(name, (tags) => tags.filter((t) => t !== name));
     const prevTagsById = new Map(retagged.map((c) => [c.id, c.tags]));
 
@@ -337,6 +346,7 @@ export const useConnectionStore = create<ConnectionStore>((set, get) => ({
   },
 
   pinConnection: async (id, pinned) => {
+    assertNotPreviewing();
     const teamEntry = findTeamEntry(get().teamConnections, id);
     if (teamEntry) {
       await useTeamObjectPrefsStore.getState().setPinned(teamEntry.teamId, id, pinned);
@@ -352,6 +362,7 @@ export const useConnectionStore = create<ConnectionStore>((set, get) => ({
   },
 
   pinConnectionForTeam: async (id, pinned) => {
+    assertNotPreviewing();
     const teamEntry = findTeamEntry(get().teamConnections, id);
     if (!teamEntry) return;
     const { teamId } = teamEntry;

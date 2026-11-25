@@ -2,6 +2,8 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { EnrollmentTokenParts } from "@/services/enrollment/enrollmentToken";
 import { pushSettingsChange, settingsStamp } from "./remoteApplyGuard";
+import { connectionTarget, refuseWhilePreviewing, targetOf } from "@/services/previewGuard";
+import type { TeamObjectType } from "@/services/teamObjects";
 
 export type NavItem = "hosts" | "keychain" | "port-forwarding" | "snippets" | "known-hosts" | "members" | "logs" | "terminal";
 export type PageNavItem = Exclude<NavItem, "terminal">;
@@ -29,6 +31,7 @@ export function isSettingsSection(value: string): value is SettingsSection {
 
 export type LayoutMode = "grid" | "list";
 export type SortMode   = "name-asc" | "name-desc" | "newest" | "oldest" | "role-asc";
+export type KeysDrawerTab = "nav" | "edit" | "fn" | "panels";
 
 export const MIN_UI_SCALE = 0.75;
 export const MAX_UI_SCALE = 1.5;
@@ -91,6 +94,9 @@ export type KeychainPendingAction =
   | { action: "edit-key"; id: string }
   | { action: "edit-identity"; id: string }
   | null;
+const refusePending = (action: { action: string; id?: string } | null, type: TeamObjectType): boolean =>
+  action !== null && refuseWhilePreviewing(targetOf(type)(action.id));
+
 export type EnrollSource = "machine" | "link" | "paste";
 export type EnrollTarget = { token: EnrollmentTokenParts; source: EnrollSource };
 export type CloudAuthMode = "signin" | "register";
@@ -232,11 +238,13 @@ interface UIStore {
   markChangelogSeen: (version: string) => void;
   imagePasteNoticeSeen: boolean;
   markImagePasteNoticeSeen: () => void;
-  terminalPanelsRowOpen: boolean;
-  toggleTerminalPanelsRow: () => void;
+  terminalKeysDrawerOpen: boolean;
+  toggleTerminalKeysDrawer: () => void;
+  terminalKeysDrawerTab: KeysDrawerTab;
+  setTerminalKeysDrawerTab: (tab: KeysDrawerTab) => void;
   hostPanelPinned: boolean;
   setHostPanelPinned: (pinned: boolean) => void;
-  /** Mobile SFTP shows two panes (else one). Device-local, like terminalPanelsRowOpen. */
+  /** Mobile SFTP shows two panes (else one). Device-local, like terminalKeysDrawerOpen. */
   mobileSftpTwoPanes: boolean;
   toggleMobileSftpTwoPanes: () => void;
 }
@@ -298,7 +306,8 @@ export const useUIStore = create<UIStore>()(
         whatsNewOpen: false,
         lastSeenChangelogVersion: null as string | null,
         imagePasteNoticeSeen: false,
-        terminalPanelsRowOpen: false,
+        terminalKeysDrawerOpen: false,
+        terminalKeysDrawerTab: "nav" as KeysDrawerTab,
         hostPanelPinned: false,
         mobileSftpTwoPanes: false,
         prefsUpdatedAt: new Date(0).toISOString(),
@@ -352,7 +361,7 @@ export const useUIStore = create<UIStore>()(
             rightPanelSection: section ?? s.rightPanelSection,
           })),
         setSftpPanelOpen: (open) => set({ sftpPanelOpen: open }),
-        openSftpWith: (connectionId) => set({ sftpPanelOpen: true, pendingSftpConnectionId: connectionId }),
+        openSftpWith: (connectionId) => refuseWhilePreviewing(connectionTarget(connectionId)) || set({ sftpPanelOpen: true, pendingSftpConnectionId: connectionId }),
         clearPendingSftpConnection: () => set({ pendingSftpConnectionId: null }),
         setUiScale: (value) => setPref({ uiScale: clampUiScale(value) }),
         setTerminalFontSize: (value) => setPref({ terminalFontSize: value === null ? null : clampTerminalFontSize(value) }),
@@ -360,17 +369,18 @@ export const useUIStore = create<UIStore>()(
         setHomeSortMode: (v) => setPref({ homeSortMode: v }),
         setKeychainLayoutMode: (v) => setPref({ keychainLayoutMode: v }),
         setKeychainSortMode: (v) => setPref({ keychainSortMode: v }),
-        setHomePendingAction: (action) => set({ homePendingAction: action }),
+        setHomePendingAction: (action) => refusePending(action, "connection") || set({ homePendingAction: action }),
         setPortForwardingLayoutMode: (v) => setPref({ portForwardingLayoutMode: v }),
         toggleActiveTunnelsCollapsed: () => set((s) => ({ activeTunnelsCollapsed: !s.activeTunnelsCollapsed })),
         setPortForwardingSortMode: (v) => setPref({ portForwardingSortMode: v }),
-        setPortForwardingPendingAction: (action) => set({ portForwardingPendingAction: action }),
-        setKeychainPendingAction: (action) => set({ keychainPendingAction: action }),
+        setPortForwardingPendingAction: (action) => refusePending(action, "port_forwarding_rule") || set({ portForwardingPendingAction: action }),
+        setKeychainPendingAction: (action) =>
+          refusePending(action, action?.action === "edit-identity" ? "identity" : "key") || set({ keychainPendingAction: action }),
         setMembersLayoutMode: (v) => setPref({ membersLayoutMode: v }),
         setMembersSortMode: (v) => setPref({ membersSortMode: v }),
         setSnippetsLayoutMode: (v) => setPref({ snippetsLayoutMode: v }),
         setKnownHostsLayoutMode: (v) => setPref({ knownHostsLayoutMode: v }),
-        setSnippetsPendingAction: (action) => set({ snippetsPendingAction: action }),
+        setSnippetsPendingAction: (action) => refusePending(action, "snippet") || set({ snippetsPendingAction: action }),
         openMembersPanel: (panel) => set({ ...navTo("members"), homeView: false, membersPanelPending: panel }),
         clearMembersPanelPending: () => set({ membersPanelPending: null }),
         openMembersNav: () => set({ ...navTo("members"), homeView: false }),
@@ -380,7 +390,8 @@ export const useUIStore = create<UIStore>()(
         closeWhatsNew: () => set({ whatsNewOpen: false }),
         markChangelogSeen: (version) => set({ lastSeenChangelogVersion: version }),
         markImagePasteNoticeSeen: () => set({ imagePasteNoticeSeen: true }),
-        toggleTerminalPanelsRow: () => set((s) => ({ terminalPanelsRowOpen: !s.terminalPanelsRowOpen })),
+        toggleTerminalKeysDrawer: () => set((s) => ({ terminalKeysDrawerOpen: !s.terminalKeysDrawerOpen })),
+        setTerminalKeysDrawerTab: (tab) => set({ terminalKeysDrawerTab: tab }),
         setHostPanelPinned: (pinned) => set({ hostPanelPinned: pinned }),
         toggleMobileSftpTwoPanes: () => set((s) => ({ mobileSftpTwoPanes: !s.mobileSftpTwoPanes })),
       };
@@ -420,7 +431,8 @@ export const useUIStore = create<UIStore>()(
         prefsUpdatedAt: state.prefsUpdatedAt,
         lastSeenChangelogVersion: state.lastSeenChangelogVersion,
         imagePasteNoticeSeen: state.imagePasteNoticeSeen,
-        terminalPanelsRowOpen: state.terminalPanelsRowOpen,
+        terminalKeysDrawerOpen: state.terminalKeysDrawerOpen,
+        terminalKeysDrawerTab: state.terminalKeysDrawerTab,
         hostPanelPinned: state.hostPanelPinned,
         mobileSftpTwoPanes: state.mobileSftpTwoPanes,
       }),

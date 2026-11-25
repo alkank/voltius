@@ -216,7 +216,7 @@
       },
       "devices": {
         "mobileSub": "Let your devices open files here",
-        "label": "Devices",
+        "label": "File sharing",
         "keywords": ["devices", "files", "sftp", "share", "folders", "access"]
       },
       "sftp": {
@@ -609,7 +609,7 @@
           "teamVaults": "Shared team vaults & invites",
           "builtInRoles": "Built-in roles",
           "teamAuditLogs": "Team audit logs",
-          "granularPermissions": "Custom roles, per-member & per-object permissions",
+          "granularPermissions": "Custom roles, per-member & per-object permissions, with View as preview",
           "teamPolicy": "Team policy: lock any setting for every member",
           "enrolment": "Device enrolment tokens for fleet rollouts",
           "commercialLicense": "Commercial license for self-hosting",
@@ -795,6 +795,10 @@
         "port-forwarding-rule": {
           "label": "Port Forwarding",
           "sub": "Saved tunnel rules"
+        },
+        "plugin": {
+          "label": "Plugins",
+          "sub": "Installed plugins"
         }
       },
       "settingsTitle": "Settings",
@@ -824,7 +828,7 @@
         "resume": "Resume syncing"
       },
       "devices": {
-        "title": "Your devices",
+        "title": "Cloud copies",
         "footer": "Each device uploads its own encrypted copy. This list shows whether this device could read the latest copy from each one.",
         "empty": "No other device has synced yet.",
         "unnamed": "Device {{id}}",
@@ -937,6 +941,22 @@
     },
     "plugins": {
       "categoryLabel": "Plugin",
+      "sync": {
+        "installedOne": "Installed {{plugin}} from {{device}}",
+        "installedOneUnknown": "Installed {{plugin}} from another device",
+        "installedMany": "Installed {{count}} plugins from your other devices",
+        "removedOne": "Removed {{plugin}} (removed on {{device}})",
+        "removedOneUnknown": "Removed {{plugin}} (removed on another device)",
+        "removedMany": "Removed {{count}} plugins (removed on your other devices)",
+        "notHere": "Not on this device",
+        "keepHere": "Keep on this device",
+        "blocked": {
+          "localSource": "Installed from a file or URL, so other devices can't fetch it",
+          "managed": "Managed by your organisation",
+          "typeOff": "Plugin sync is off in Sync settings",
+          "noChannel": "Turn on sync or join a local sync group to sync plugins"
+        }
+      },
       "tabs": {
         "installed": "Installed ({{count}})",
         "browse": "Browse",
@@ -1031,6 +1051,7 @@
           "proxmoxManage": { "label": "Manage Proxmox", "description": "List and control LXC containers, including creating, deleting and rolling back snapshots. This can permanently destroy data." },
           "sftpRead": { "label": "Read files", "description": "Browse and read files on your saved SSH/FTP hosts and on this computer." },
           "sftpWrite": { "label": "Write and move files", "description": "Create, rename, overwrite and delete files on your saved SSH/FTP hosts and on this computer, and copy files between them. This can permanently destroy data." },
+          "hostExec": { "label": "Run any command on your hosts", "description": "Run any command, as you, on any host you have open and on this computer, and read its output. This is full shell access: it can read secrets, change configuration and permanently destroy data." },
           "audit": { "label": "Record audit events", "description": "Add entries to your audit log describing what it did. For a host in a team vault, these entries are also sent to that team's server." },
           "auditRead": { "label": "Read the activity log", "description": "Read this device's activity log, including which hosts were reached, which files were touched and what other plugins did. When a team is named, it also reads that team's server-side log — every member's activity." },
           "mcpContribute": { "label": "Expose tools to external AI agents", "description": "Lets this plugin add its own commands to the Voltius MCP server, so any external AI agent you have connected can run them — using this plugin's own permissions." },
@@ -1214,7 +1235,20 @@
       },
       "persistentSessions": {
         "title": "Persistent sessions",
-        "desc": "Keep your shell and running processes alive across disconnects by wrapping the remote shell in tmux (falls back to screen). Requires tmux or screen on the host. Can be overridden per host, under Advanced in the connection's settings."
+        "desc": "Keep your shell and running processes alive across disconnects by wrapping the remote shell in tmux (falls back to screen). Requires tmux or screen on the host. Can be overridden per host, under Advanced in the connection's settings. If the host has no tmux, Voltius can install its own (no root needed) from the host's settings."
+      },
+      "tmuxAutoUpdate": {
+        "title": "Update Voltius's tmux automatically",
+        "desc": "On hosts where Voltius installed tmux, install new versions when you connect. Running sessions keep their version until they end. Each download is checked against the checksum shipped with this Voltius release. Turn off to update only from the host's settings."
+      },
+      "voltiusTmux": {
+        "title": "tmux installed by Voltius",
+        "desc": "tmux {{active}} · ~/.voltius/bin",
+        "available": "{{pin}} available",
+        "stillUsed_one": "{{old}} still used by {{count}} session, removed when it ends",
+        "stillUsed_other": "{{old}} still used by {{count}} sessions, removed when they end",
+        "updateNow": "Update now",
+        "installing": "Installing…"
       },
       "detachedTtl": {
         "title": "Close idle detached sessions",
@@ -1365,6 +1399,9 @@
       },
       "persistentSessions": {
         "label": "Persistent sessions"
+      },
+      "tmuxAutoUpdate": {
+        "label": "Update Voltius's tmux automatically"
       },
       "detachedSessionTtl": {
         "label": "Close idle detached sessions"

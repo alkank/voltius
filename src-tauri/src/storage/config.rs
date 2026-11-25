@@ -1,3 +1,4 @@
+use crate::commands::raw_entities::RawEntityFile;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
@@ -41,6 +42,8 @@ pub enum ConnectionType {
     Serial,
     Ftp,
     Webdav,
+    /// A web UI (HTTP/HTTPS) opened in a webview instead of a terminal.
+    Web,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -229,6 +232,9 @@ pub struct Connection {
     pub ftp_secure: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub webdav_url: Option<String>,
+    /// Web only: use HTTPS instead of HTTP.
+    #[serde(default)]
+    pub web_secure: bool,
     /// Free-form user notes for this host (reminders, maintenance windows, …).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
@@ -317,6 +323,8 @@ pub struct ConnectionFormData {
     pub ftp_secure: bool,
     #[serde(default)]
     pub webdav_url: Option<String>,
+    #[serde(default)]
+    pub web_secure: bool,
     #[serde(default)]
     pub notes: Option<String>,
 }
@@ -875,17 +883,13 @@ pub fn save_port_forwarding_rules(rules: &[PortForwardingRule]) -> Result<(), St
     save_json(port_forwarding_rules_file(), rules)
 }
 
-fn favorite_commands_file() -> PathBuf {
-    config_dir().join("favorite_commands.json")
-}
-
 /// Kept as raw JSON: the frontend owns the record shape and its CRDT stamps.
-pub fn load_favorite_commands() -> Result<Vec<serde_json::Value>, String> {
-    load_json(favorite_commands_file())
+pub fn load_raw_entities(file: RawEntityFile) -> Result<Vec<serde_json::Value>, String> {
+    load_json(config_dir().join(file.file_name()))
 }
 
-pub fn save_favorite_commands(items: &[serde_json::Value]) -> Result<(), String> {
-    save_json(favorite_commands_file(), items)
+pub fn save_raw_entities(file: RawEntityFile, items: &[serde_json::Value]) -> Result<(), String> {
+    save_json(config_dir().join(file.file_name()), items)
 }
 
 type SuppressedPorts = BTreeMap<String, BTreeSet<u16>>;
@@ -1182,6 +1186,7 @@ mod tests {
             serial_auto_reconnect: Some(true),
             ftp_secure: false,
             webdav_url: None,
+            web_secure: false,
             notes: Some("maintenance window: Sat".into()),
             updated_at: "2026-01-02T00:00:00Z".into(),
             deleted_at: None,

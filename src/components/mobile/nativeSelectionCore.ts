@@ -48,6 +48,13 @@ export function segmentsForLine(line: LineLike | undefined, isUniform: (ch: stri
   return out;
 }
 
+/** Whether the cell at `col` shows a glyph; the trailing half of a wide glyph counts as that glyph. */
+export function hasTextAt(line: LineLike | undefined, col: number): boolean {
+  const cell = line?.getCell(col);
+  if (cell?.getWidth() === 0 && col > 0) return hasTextAt(line, col - 1);
+  return !!cell?.getChars().trim();
+}
+
 export function segmentsEnd(segments: Segment[]): number {
   const s = segments[segments.length - 1];
   if (!s) return 0;
@@ -96,4 +103,19 @@ export function autoscrollRate(y: number, top: number, bottom: number, cellH: nu
   if (past <= 0) return 0;
   const rate = Math.min(60, 8 + (past / cellH) * 8);
   return y < top + zone ? -rate : rate;
+}
+
+// Chromium moves a dragged end only when the finger moves and hides a handle whose end scrolls away,
+// so autoscroll stops once the leading end reaches the opposite edge.
+export function autoscrollStep(
+  px: number,
+  scrollTop: number,
+  clientHeight: number,
+  cellH: number,
+  first: number,
+  lo: number,
+  hi: number,
+): number {
+  if (px > 0) return Math.max(0, Math.min(px, (hi - first) * cellH - scrollTop));
+  return Math.min(0, Math.max(px, (lo - first + 1) * cellH - clientHeight - scrollTop));
 }

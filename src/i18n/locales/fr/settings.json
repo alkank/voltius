@@ -217,7 +217,7 @@
       },
       "devices": {
         "mobileSub": "Laisser vos appareils ouvrir des fichiers ici",
-        "label": "Appareils",
+        "label": "Partage de fichiers",
         "keywords": ["appareils", "fichiers", "sftp", "partage", "dossiers", "accès"]
       },
       "sftp": {
@@ -612,7 +612,7 @@
           "teamVaults": "Coffres-forts d'équipe partagés et invitations",
           "builtInRoles": "Rôles intégrés",
           "teamAuditLogs": "Journaux d'audit d'équipe",
-          "granularPermissions": "Rôles personnalisés, permissions par membre et par objet",
+          "granularPermissions": "Rôles personnalisés, permissions par membre et par objet, avec l'aperçu Voir en tant que",
           "teamPolicy": "Règle d'équipe : imposer n'importe quel réglage à tous les membres",
           "enrolment": "Jetons d'enrôlement d'appareils pour les déploiements de parc",
           "commercialLicense": "Licence commerciale pour l'auto-hébergement",
@@ -801,6 +801,10 @@
         "port-forwarding-rule": {
           "label": "Transfert de ports",
           "sub": "Règles de tunnel enregistrées"
+        },
+        "plugin": {
+          "label": "Plugins",
+          "sub": "Plugins installés"
         }
       },
       "settingsTitle": "Paramètres",
@@ -830,7 +834,7 @@
         "resume": "Reprendre la synchronisation"
       },
       "devices": {
-        "title": "Vos appareils",
+        "title": "Copies dans le cloud",
         "footer": "Chaque appareil envoie sa propre copie chiffrée. Cette liste indique si cet appareil a pu lire la dernière copie de chacun.",
         "empty": "Aucun autre appareil n'a encore synchronisé.",
         "unnamed": "Appareil {{id}}",
@@ -945,6 +949,22 @@
     },
     "plugins": {
       "categoryLabel": "Extension",
+      "sync": {
+        "installedOne": "{{plugin}} installé depuis {{device}}",
+        "installedOneUnknown": "{{plugin}} installé depuis un autre appareil",
+        "installedMany": "{{count}} extensions installées depuis vos autres appareils",
+        "removedOne": "{{plugin}} supprimé (supprimé sur {{device}})",
+        "removedOneUnknown": "{{plugin}} supprimé (supprimé sur un autre appareil)",
+        "removedMany": "{{count}} extensions supprimées (supprimées sur vos autres appareils)",
+        "notHere": "Pas sur cet appareil",
+        "keepHere": "Garder sur cet appareil",
+        "blocked": {
+          "localSource": "Installé depuis un fichier ou une URL : les autres appareils ne peuvent pas le récupérer",
+          "managed": "Géré par votre organisation",
+          "typeOff": "La synchronisation des plugins est désactivée dans les paramètres de synchronisation",
+          "noChannel": "Activez la synchronisation ou rejoignez un groupe de synchronisation local pour synchroniser les plugins"
+        }
+      },
       "tabs": {
         "installed": "Installées ({{count}})",
         "browse": "Parcourir",
@@ -1040,6 +1060,7 @@
           "proxmoxManage": { "label": "Gérer Proxmox", "description": "Lister et contrôler les conteneurs LXC, y compris créer, supprimer et restaurer des snapshots. Cela peut détruire définitivement des données." },
           "sftpRead": { "label": "Lire les fichiers", "description": "Parcourir et lire les fichiers de vos hôtes SSH/FTP enregistrés et de cet ordinateur." },
           "sftpWrite": { "label": "Écrire et déplacer des fichiers", "description": "Créer, renommer, écraser et supprimer des fichiers sur vos hôtes SSH/FTP enregistrés et sur cet ordinateur, et les copier entre eux. Cela peut détruire définitivement des données." },
+          "hostExec": { "label": "Exécuter n'importe quelle commande sur vos hôtes", "description": "Exécuter n'importe quelle commande, en votre nom, sur tout hôte ouvert et sur cet ordinateur, et lire sa sortie. C'est un accès shell complet : il peut lire des secrets, modifier la configuration et détruire définitivement des données." },
           "audit": { "label": "Enregistrer des événements d'audit", "description": "Ajouter à votre journal d'audit des entrées décrivant ses actions. Pour un hôte d'un coffre d'équipe, ces entrées sont également envoyées au serveur de cette équipe." },
           "auditRead": { "label": "Lire le journal d'activité", "description": "Lire le journal d'activité de cet appareil, y compris les hôtes contactés, les fichiers touchés et les actions des autres plugins. Lorsqu'une équipe est nommée, cela lit aussi le journal côté serveur de cette équipe — l'activité de chacun de ses membres." },
           "mcpContribute": { "label": "Exposer des outils aux agents IA externes", "description": "Permet à ce plugin d'ajouter ses propres commandes au serveur MCP de Voltius, afin que tout agent IA externe connecté puisse les exécuter — avec les autorisations de ce plugin." },
@@ -1223,7 +1244,21 @@
       },
       "persistentSessions": {
         "title": "Sessions persistantes",
-        "desc": "Maintient votre shell et vos processus actifs lors des déconnexions en enveloppant le shell distant dans tmux (repli sur screen). Nécessite tmux ou screen sur l'hôte. Peut être remplacé par hôte, sous Avancé dans les paramètres de la connexion."
+        "desc": "Maintient votre shell et vos processus actifs lors des déconnexions en enveloppant le shell distant dans tmux (repli sur screen). Nécessite tmux ou screen sur l'hôte. Peut être remplacé par hôte, sous Avancé dans les paramètres de la connexion. Si l'hôte n'a pas tmux, Voltius peut installer le sien (sans root) depuis les paramètres de l'hôte."
+      },
+      "tmuxAutoUpdate": {
+        "title": "Mettre à jour automatiquement le tmux de Voltius",
+        "desc": "Sur les hôtes où Voltius a installé tmux, installe les nouvelles versions à la connexion. Les sessions en cours gardent leur version jusqu'à leur fin. Chaque téléchargement est vérifié avec la somme de contrôle fournie avec cette version de Voltius. Désactivez pour ne mettre à jour que depuis les paramètres de l'hôte."
+      },
+      "voltiusTmux": {
+        "title": "tmux installé par Voltius",
+        "desc": "tmux {{active}} · ~/.voltius/bin",
+        "available": "{{pin}} disponible",
+        "stillUsed_one": "{{old}} encore utilisé par {{count}} session, supprimé à sa fin",
+        "stillUsed_many": "{{old}} encore utilisé par {{count}} sessions, supprimé à leur fin",
+        "stillUsed_other": "{{old}} encore utilisé par {{count}} sessions, supprimé à leur fin",
+        "updateNow": "Mettre à jour",
+        "installing": "Installation…"
       },
       "detachedTtl": {
         "title": "Fermer les sessions détachées inactives",
@@ -1377,6 +1412,9 @@
       },
       "persistentSessions": {
         "label": "Sessions persistantes"
+      },
+      "tmuxAutoUpdate": {
+        "label": "Mettre à jour automatiquement le tmux de Voltius"
       },
       "detachedSessionTtl": {
         "label": "Fermer les sessions détachées inactives"

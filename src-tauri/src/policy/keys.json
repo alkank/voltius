@@ -158,6 +158,12 @@
     "defaultApplied": false
   },
   {
+    "id": "sync.types.plugin",
+    "type": "bool",
+    "enforced": true,
+    "defaultApplied": false
+  },
+  {
     "id": "sync.settings.appSettings.terminal.preferredShell",
     "type": "bool",
     "enforced": true,
@@ -327,6 +333,12 @@
   },
   {
     "id": "sync.settings.appSettings.toggles.persistent-sessions",
+    "type": "bool",
+    "enforced": true,
+    "defaultApplied": false
+  },
+  {
+    "id": "sync.settings.appSettings.toggles.tmux-auto-update",
     "type": "bool",
     "enforced": true,
     "defaultApplied": false
@@ -653,6 +665,12 @@
   },
   {
     "id": "appSettings.toggles.persistent-sessions",
+    "type": "bool",
+    "enforced": true,
+    "defaultApplied": true
+  },
+  {
+    "id": "appSettings.toggles.tmux-auto-update",
     "type": "bool",
     "enforced": true,
     "defaultApplied": true

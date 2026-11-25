@@ -10,11 +10,13 @@ import { isSshConnection } from "@/services/credentialScope";
 import { useTransferQueueStore } from "@/stores/transferQueueStore";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useUIStore } from "@/stores/uiStore";
+import { useEditorStore, type EditorDoc } from "@/stores/editorStore";
+import MobileEditorScreen from "./MobileEditorScreen";
 import { formatTransferProgress, type FileEntry } from "@/components/filetransfer/SFTPTypes";
 import MobilePanelHeader from "./MobilePanelHeader";
 import MobileSftpPane, { type PaneDrop } from "./MobileSftpPane";
-import { useAndroidFileDrop } from "./useAndroidFileDrop";
-import { useIsAndroid } from "@/utils/platform";
+import { useFileDrop } from "./useFileDrop";
+import { useIsAndroid, useIsIOS } from "@/utils/platform";
 import SftpHostPickerSheet from "../sheets/SftpHostPickerSheet";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { NO_SELECTION, paneItems, setPaneSelection, type SftpPaneId, type SftpPaneTarget, type SftpSelection } from "./sftpSelectionCore";
@@ -35,6 +37,7 @@ export default function MobileSftpScreen({ presetConnectionId, asTab, visible = 
   const canRetry = useTransferQueueStore((s) => s.canRetry);
   const retryTransfer = useTransferQueueStore((s) => s.retryTransfer);
   const twoPanes = useUIStore((s) => s.mobileSftpTwoPanes);
+  const editing = useEditorStore((s) => s.tabs.find((x): x is EditorDoc => x.kind === "file" && x.id === s.activeTabId));
   const toggleTwoPanes = useUIStore((s) => s.toggleMobileSftpTwoPanes);
   const [dismissed, setDismissed] = useState<string[]>([]);
   const active = transfers.filter(
@@ -54,7 +57,9 @@ export default function MobileSftpScreen({ presetConnectionId, asTab, visible = 
   const dropA = useRef<PaneDrop>(null);
   const dropB = useRef<PaneDrop>(null);
   const isAndroid = useIsAndroid();
-  const dropHover = useAndroidFileDrop(isAndroid && visible, backPane, (id, files) => (id === "a" ? dropA : dropB).current?.(files));
+  const isIOS = useIsIOS();
+  const dropSource = !visible ? null : isAndroid ? "native" : isIOS ? "webview" : null;
+  const dropHover = useFileDrop(dropSource, backPane, (id, files) => (id === "a" ? dropA : dropB).current?.(files));
 
   const connA = useMemo(() => connections.find((c) => c.id === connAId), [connections, connAId]);
   const connB = useMemo(() => connections.find((c) => c.id === connBId), [connections, connBId]);
@@ -175,6 +180,8 @@ export default function MobileSftpScreen({ presetConnectionId, asTab, visible = 
           })}
         </div>
       )}
+
+      {editing && <MobileEditorScreen key={editing.id} doc={editing} active={visible} />}
 
       {picking && (
         <SftpHostPickerSheet

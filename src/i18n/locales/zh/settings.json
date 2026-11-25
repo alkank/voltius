@@ -144,7 +144,7 @@
       "plugins":        { "mobileSub": "已安装插件和插件目录", "label": "插件",         "keywords": ["扩展", "附加组件", "市场"] },
       "integrations":   { "mobileSub": "供 AI 代理使用的 MCP 服务器", "label": "集成",         "keywords": ["mcp", "claude", "claude code", "服务器", "socket", "代理"] },
       "terminal":       { "mobileSub": "光标、回滚、粘贴", "label": "终端",        "keywords": ["光标", "回滚", "粘贴", "括号", "复制", "小地图", "缓冲区"] },
-      "devices": { "mobileSub": "允许你的设备在此打开文件", "label": "设备", "keywords": ["设备", "文件", "sftp", "共享", "文件夹", "访问"] },
+      "devices": { "mobileSub": "允许你的设备在此打开文件", "label": "文件共享", "keywords": ["设备", "文件", "sftp", "共享", "文件夹", "访问"] },
       "sftp":           { "mobileSub": "下载、传输、编辑器", "label": "SFTP",            "keywords": ["文件", "传输", "ftp", "文件"] },
       "portForwarding": { "mobileSub": "自动端口转发", "label": "端口转发", "keywords": ["隧道", "转发", "端口", "ssh", "自动"] },
       "hosts":          { "mobileSub": "可达性、保活、代理", "label": "主机",           "keywords": ["ping", "可达性", "连接性", "状态"] },
@@ -476,7 +476,7 @@
           "teamVaults": "共享团队保险库与邀请",
           "builtInRoles": "内置角色",
           "teamAuditLogs": "团队审计日志",
-          "granularPermissions": "自定义角色、按成员和按对象的权限",
+          "granularPermissions": "自定义角色、按成员和按对象的权限，并可通过“以成员身份查看”预览",
           "teamPolicy": "团队策略：为所有成员锁定任意设置",
           "enrolment": "用于批量部署的设备注册令牌",
           "commercialLicense": "自托管商业许可",
@@ -644,7 +644,8 @@
         "key": { "label": "SSH 密钥", "sub": "存储在密钥链中的密钥对" },
         "folder": { "label": "文件夹", "sub": "用于组织对象的文件夹结构" },
         "snippet": { "label": "代码片段", "sub": "保存的命令和脚本" },
-        "port-forwarding-rule": { "label": "端口转发", "sub": "保存的隧道规则" }
+        "port-forwarding-rule": { "label": "端口转发", "sub": "保存的隧道规则" },
+        "plugin": { "label": "插件", "sub": "已安装的插件" }
       },
       "settingsTitle": "设置",
       "settingsFooter": "关闭的项目只保留在此设备上，即使加密后也不会发送到任何地方。重新开启同步会发布此设备的值。",
@@ -673,7 +674,7 @@
         "resume": "恢复同步"
       },
       "devices": {
-        "title": "你的设备",
+        "title": "云端副本",
         "footer": "每台设备都会上传自己的加密副本。此列表显示本设备能否读取每台设备的最新副本。",
         "empty": "还没有其他设备同步过。",
         "unnamed": "设备 {{id}}",
@@ -786,6 +787,22 @@
     },
     "plugins": {
       "categoryLabel": "插件",
+      "sync": {
+        "installedOne": "已从 {{device}} 安装 {{plugin}}",
+        "installedOneUnknown": "已从其他设备安装 {{plugin}}",
+        "installedMany": "已从你的其他设备安装 {{count}} 个插件",
+        "removedOne": "已移除 {{plugin}}（已在 {{device}} 上移除）",
+        "removedOneUnknown": "已移除 {{plugin}}（已在其他设备上移除）",
+        "removedMany": "已移除 {{count}} 个插件（已在你的其他设备上移除）",
+        "notHere": "不在此设备上",
+        "keepHere": "保留在此设备上",
+        "blocked": {
+          "localSource": "通过文件或 URL 安装，其他设备无法获取",
+          "managed": "由您的组织管理",
+          "typeOff": "同步设置中已关闭插件同步",
+          "noChannel": "开启同步或加入本地同步组以同步插件"
+        }
+      },
       "tabs": {
         "installed": "已安装 ({{count}})",
         "browse": "浏览",
@@ -916,6 +933,7 @@
           },
           "sftpRead": { "label": "读取文件", "description": "浏览并读取已保存的 SSH/FTP 主机以及本机上的文件。" },
           "sftpWrite": { "label": "写入和移动文件", "description": "在已保存的 SSH/FTP 主机和本机上创建、重命名、覆盖和删除文件，并在它们之间复制文件。这可能会永久销毁数据。" },
+          "hostExec": { "label": "在你的主机上运行任意命令", "description": "以你的身份在任何已打开的主机和本机上运行任意命令并读取输出。这是完整的 shell 访问权限：可以读取机密、更改配置并永久删除数据。" },
           "audit": {
             "label": "记录审计事件",
             "description": "在您的审计日志中添加描述其操作的条目。对于团队保险库中的主机，这些条目也会发送到该团队的服务器。"
@@ -1249,7 +1267,19 @@
       },
       "persistentSessions": {
         "title": "持久会话",
-        "desc": "通过在远程 shell 中包裹 tmux 来保持您的 shell 和运行中的进程在断线后存活（回退到 screen）。需要在主机上安装 tmux 或 screen。可以在连接设置的“高级”中按主机覆盖。"
+        "desc": "通过在远程 shell 中包裹 tmux 来保持您的 shell 和运行中的进程在断线后存活（回退到 screen）。需要在主机上安装 tmux 或 screen。可以在连接设置的“高级”中按主机覆盖。如果主机没有 tmux，Voltius 可以在主机设置中安装自己的 tmux（无需 root）。"
+      },
+      "tmuxAutoUpdate": {
+        "title": "自动更新 Voltius 的 tmux",
+        "desc": "在 Voltius 安装了 tmux 的主机上，连接时自动安装新版本。正在运行的会话会保留其版本直到结束。每次下载都会用此 Voltius 版本附带的校验和进行校验。关闭后只能在主机设置中更新。"
+      },
+      "voltiusTmux": {
+        "title": "Voltius 安装的 tmux",
+        "desc": "tmux {{active}} · ~/.voltius/bin",
+        "available": "可用版本 {{pin}}",
+        "stillUsed_other": "{{old}} 仍被 {{count}} 个会话使用，会话结束后将被移除",
+        "updateNow": "立即更新",
+        "installing": "正在安装…"
       },
       "detachedTtl": {
         "title": "关闭空闲的已分离会话",
@@ -1366,6 +1396,7 @@
       "teamPresence": { "label": "团队在线状态" },
       "shellIntegration": { "label": "Shell 集成" },
       "persistentSessions": { "label": "持久会话" },
+      "tmuxAutoUpdate": { "label": "自动更新 Voltius 的 tmux" },
       "detachedSessionTtl": { "label": "关闭空闲的已分离会话" },
       "restoreWorkspace": { "label": "启动时恢复工作区" },
       "crossDeviceSessions": { "label": "跨设备会话" },

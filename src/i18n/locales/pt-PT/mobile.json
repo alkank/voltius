@@ -18,12 +18,36 @@
       "newFolderTitle": "Nova pasta"
     },
     "terminalGestures": {
-      "paste": "Colar"
+      "paste": "Colar",
+      "jumpToBottom": "Ir para o fim"
     },
     "terminalTopBar": {
       "exitAriaLabel": "Sair do terminal",
       "newSessionAriaLabel": "Nova sessão",
       "panelsAriaLabel": "Painéis"
+    },
+    "keysDrawer": {
+      "toggleAriaLabel": "Mais teclas",
+      "tabs": {
+        "nav": "Nav",
+        "edit": "Edição",
+        "fn": "Fn",
+        "panels": "Painéis"
+      },
+      "captions": {
+        "lineStart": "início linha",
+        "lineEnd": "fim linha",
+        "wordLeft": "palavra ←",
+        "wordRight": "palavra →",
+        "search": "pesquisar",
+        "clear": "limpar",
+        "deleteWordLeft": "apagar pal. ←",
+        "deleteWordRight": "apagar pal. →",
+        "deleteToStart": "apagar início",
+        "deleteToEnd": "apagar fim",
+        "interrupt": "interromper",
+        "endInput": "fim entrada"
+      }
     },
     "panelItems": {
       "sftp": "SFTP"
@@ -135,10 +159,8 @@
       "permissionDenied": "Permissão negada",
       "goUp": "Subir",
       "emptyFolder": "Pasta vazia",
-      "selectedCount": "{{count}} selecionado",
       "downloadSelectedAriaLabel": "Baixar selecionados",
       "deleteSelectedAriaLabel": "Eliminar selecionados",
-      "clearSelectionAriaLabel": "Limpar seleção",
       "copyToOtherPane": "Copiar para outro painel",
       "download": "Baixar",
       "details": "Detalhes",
@@ -160,10 +182,8 @@
       "newFileOption": "Novo ficheiro",
       "folderNamePlaceholder": "Nome da pasta",
       "fileNamePlaceholder": "Nome do ficheiro",
-      "selectAll": "Selecionar tudo",
       "onePane": "Um painel",
       "twoPanes": "Dois painéis",
-      "moreActions": "Mais ações",
       "itemActions": "Ações para {{name}}"
     },
     "folders": {
@@ -289,6 +309,41 @@
         "delete": "Exclui o cofre e tudo dentro dele",
         "deleteTeam": "Exclui para todos os membros",
         "leave": "Remove seu acesso a este cofre"
+      }
+    },
+    "viewAs": {
+      "editAccess": "Editar acesso",
+      "accessSubtitle": "As alterações aparecem atrás deste painel. Ainda nada foi guardado.",
+      "areas": {
+        "hosts": "Hosts",
+        "keychain": "Keychain",
+        "snippets": "Snippets",
+        "portForwarding": "Encaminhamento de Porta",
+        "sessions": "Sessões",
+        "members": "Membros",
+        "logs": "Registo de auditoria"
+      }
+    },
+    "selection": {
+      "selectedCount": "{{count}} selecionado",
+      "clearSelectionAriaLabel": "Limpar seleção",
+      "selectAll": "Selecionar tudo",
+      "moreActions": "Mais ações"
+    },
+    "members": {
+      "selectSelf": "Não se pode selecionar a si próprio",
+      "selectOwner": "Não pode alterar as funções de um proprietário nem removê-lo",
+      "assignRole": "Atribuir função",
+      "removeRole": "Remover função",
+      "pickRole": "Escolha uma função",
+      "keyHeld": "Tem a chave do cofre",
+      "keyAwaiting": "A aguardar a chave do cofre",
+      "alreadyAssigned": "Já atribuída",
+      "notAssigned": "Não atribuída",
+      "keyNoAccess": "Sem acesso à chave do cofre: sem a permissão Conectar",
+      "invite": {
+        "resend": "Reenviar convite",
+        "revoke": "Revogar convite"
       }
     }
   }

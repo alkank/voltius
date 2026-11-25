@@ -11,7 +11,7 @@ import { accelFor, tarMode } from "@/components/filetransfer/tarSupport";
 import { PermissionsDialog } from "@/components/filetransfer/PermissionsDialog";
 import { canEditPermissions } from "@/components/filetransfer/permissionsModel";
 import { transferItem } from "@/services/sftpTransferCore";
-import { useIsAndroid, useIsIOS } from "@/utils/platform";
+import { useIsMobile } from "@/utils/platform";
 import { downloadDirGet, downloadDirPick, downloadTempPath, downloadPublish } from "@/services/downloads";
 import { uploadContentFiles, uploadPick, type ContentFile } from "@/services/uploads";
 import { needsPicker } from "@/components/terminal/androidDownloadDir";
@@ -34,9 +34,11 @@ import { appToast } from "@/services/appToast";
 import { useBackInterceptor } from "@/hooks/useBackInterceptor";
 import { sharedAxisPlan, useSwapThrough } from "@/hooks/pageTransition";
 import { PullIndicator, usePullToRefresh } from "../usePullToRefresh";
+import MobileSelectionBar from "../MobileSelectionBar";
 import { allSelected, pruneSelection, toggleAll, toggleItem } from "./sftpSelectionCore";
 import { canShareFiles as canShareStagedFiles, shareFiles, shareStageId, shareTotalBytes, shareableFiles, SHARE_CONFIRM_BYTES } from "@/services/share";
 import { SFTP_ICON } from "@/lib/conceptIcons";
+import { openEditorFile } from "@/components/filetransfer/editor/openEditorFile";
 
 // Coded errors arrive translated, so only an uncoded one is matched by its English text.
 function isPermissionDenied(msg: string, code: BackendErrorCode | null): boolean {
@@ -75,10 +77,10 @@ export default function MobileSftpPane({
   const { t } = useTranslation();
   const { phase, retrying, readOnly, sftpId, cwd, entries, listing, landedCwd, listError, listErrorCode, navigate, goUp, refresh, reconnect, mkdir, touch, rename, remove } = controller;
   const readOnlyTip = useReadOnlyTip(readOnly, device?.name);
+  const hostName = device ? device.name : connection ? connectionDisplayName(connection) : "";
   const chmodable = !!sftpId && !device;
   const runTransfer = useTransferQueueStore((s) => s.runTransfer);
-  const isAndroid = useIsAndroid();
-  const isIOS = useIsIOS();
+  const isPhone = useIsMobile();
   const [showHidden, setShowHidden] = useState(false);
   const [sheetFor, setSheetFor] = useState<FileEntry | null>(null);
   const [renaming, setRenaming] = useState<FileEntry | null>(null);
@@ -154,7 +156,7 @@ export default function MobileSftpPane({
     // Android: stream to a temp path, then publish into the user's SAF download folder
     // (picked once, persisted) so the file lands somewhere visible to the system Files app.
     // iOS: same path; the folder is always the app's Documents (Files › Voltius SSH), no picker.
-    if (isAndroid || isIOS) {
+    if (isPhone) {
       try {
         let dir = await downloadDirGet();
         if (needsPicker(dir)) {
@@ -183,7 +185,7 @@ export default function MobileSftpPane({
       fail(e, () => upload(pick));
     }
   };
-  const canUpload = isAndroid && phase.tag === "connected" && !!sftpId;
+  const canUpload = isPhone && phase.tag === "connected" && !!sftpId;
   useImperativeHandle(dropRef, () => (files: ContentFile[]) => {
     if (canUpload && !refuseReadOnly(readOnlyTip)) void upload(async () => files);
   });
@@ -223,23 +225,15 @@ export default function MobileSftpPane({
 
   const single = selected.length === 1 ? selected[0] : null;
   const everything = allSelected(selected, visible);
-  // M3 contextual top bar: close, count, then the selection's actions (the rarer ones under ⋮).
   const selectionBar = selecting && headerSlot && createPortal(
-    <header data-sftp-selection-bar className="shrink-0 flex items-center h-12 pr-1 border-b"
-      style={{ background: "color-mix(in srgb, var(--t-accent) 16%, var(--t-bg-chrome))", borderColor: "var(--t-border)" }}>
-      <BarButton attr="data-sftp-sel-clear" icon="lucide:x" label={t("mobile.sftp.clearSelectionAriaLabel")} onTap={clearSelection} />
-      <span data-sftp-sel-count className="flex-1 min-w-0 truncate text-base font-medium text-(--t-text-primary) tabular-nums">
-        {t("mobile.sftp.selectedCount", { count: selected.length })}
-      </span>
-      <BarButton attr="data-sftp-sel-all" icon={everything ? "lucide:list-x" : "lucide:list-checks"} label={t("mobile.sftp.selectAll")}
-        pressed={everything} onTap={() => onSelectionChange(toggleAll(selected, visible))} />
-      {otherConnected && (
-        <BarButton attr="data-sftp-sel-copy" icon="lucide:arrow-right-left" label={t("mobile.sftp.copyToOtherPane")} onTap={() => onCopyToOther(selected)} />
-      )}
-      <BarButton attr="data-sftp-sel-download" icon="lucide:download" label={t("mobile.sftp.downloadSelectedAriaLabel")} onTap={() => void downloadSelected()} />
-      <BarButton attr="data-sftp-sel-delete" icon="lucide:trash-2" label={t("mobile.sftp.deleteSelectedAriaLabel")} danger disabledReason={readOnlyTip} onTap={() => setConfirmBatchDelete(true)} />
-      <BarButton attr="data-sftp-sel-more" icon="lucide:ellipsis-vertical" label={t("mobile.sftp.moreActions")} onTap={() => setSelectionMore(true)} />
-    </header>,
+    <MobileSelectionBar attr="sftp-selection-bar" count={selected.length} allSelected={everything}
+      onClose={clearSelection} onToggleAll={() => onSelectionChange(toggleAll(selected, visible))}
+      actions={[
+        ...(otherConnected ? [{ attr: "data-sftp-sel-copy", icon: "lucide:arrow-right-left", label: t("mobile.sftp.copyToOtherPane"), onTap: () => onCopyToOther(selected) }] : []),
+        { attr: "data-sftp-sel-download", icon: "lucide:download", label: t("mobile.sftp.downloadSelectedAriaLabel"), onTap: () => void downloadSelected() },
+        { attr: "data-sftp-sel-delete", icon: "lucide:trash-2", label: t("mobile.sftp.deleteSelectedAriaLabel"), danger: true, disabledReason: readOnlyTip, onTap: () => setConfirmBatchDelete(true) },
+        { attr: "data-sftp-sel-more", icon: "lucide:ellipsis-vertical", label: t("mobile.selection.moreActions"), onTap: () => setSelectionMore(true) },
+      ]} />,
     headerSlot,
   );
 
@@ -254,7 +248,7 @@ export default function MobileSftpPane({
           ) : (
             <ConnectionAvatar connection={connection!} size={22} />
           )}
-          <span className="text-sm font-medium text-(--t-text-primary) truncate">{device ? device.name : connectionDisplayName(connection!)}</span>
+          <span className="text-sm font-medium text-(--t-text-primary) truncate">{hostName}</span>
           <Icon icon="lucide:chevron-down" width={14} className="text-(--t-text-dim) shrink-0" />
         </button>
         {readOnlyTip && <ReadOnlyBadge tip={readOnlyTip} className="ml-1" />}
@@ -332,6 +326,10 @@ export default function MobileSftpPane({
       {sheetFor && (
         <BottomSheet title={sheetFor.name} onClose={() => setSheetFor(null)}>
           {otherConnected && <SheetItem icon="lucide:arrow-right-left" label={t("mobile.sftp.copyToOtherPane")} onTap={() => { const f = sheetFor; setSheetFor(null); onCopyToOther([f]); }} />}
+          {!sheetFor.isDir && sftpId && (
+            <SheetItem attr="edit" icon="lucide:file-pen-line" label={t("common.action.edit")}
+              onTap={() => { const f = sheetFor; setSheetFor(null); openEditorFile({ sftpId, path: f.path, hostLabel: hostName, readOnly: !!readOnlyTip }); }} />
+          )}
           <SheetItem icon="lucide:download" label={t("mobile.sftp.download")} onTap={() => { const f = sheetFor; setSheetFor(null); void download(f); }} />
           {canShareFiles && !sheetFor.isDir && (
             <SheetItem attr="share" icon="lucide:share-2" label={t("mobile.share.action")} onTap={() => { const f = sheetFor; setSheetFor(null); void share([f]); }} />
@@ -346,7 +344,7 @@ export default function MobileSftpPane({
         </BottomSheet>
       )}
       {selectionMore && (
-        <BottomSheet title={t("mobile.sftp.selectedCount", { count: selected.length })} onClose={() => setSelectionMore(false)}>
+        <BottomSheet title={t("mobile.selection.selectedCount", { count: selected.length })} onClose={() => setSelectionMore(false)}>
           {canShareFiles && selected.every((f) => !f.isDir) && (
             <SheetItem attr="share" icon="lucide:share-2" label={t("mobile.share.action")} onTap={() => { const items = selected; setSelectionMore(false); clearSelection(); void share(items); }} />
           )}
@@ -481,17 +479,6 @@ function FileRow({ file, checked, selecting, moreLabel, onTap, onLong, onToggle,
   );
 }
 
-function BarButton({ attr, icon, label, onTap, danger, pressed, disabledReason }: { attr: string; icon: string; label: string; onTap: () => void; danger?: boolean; pressed?: boolean; disabledReason?: string }) {
-  return (
-    <button {...{ [attr]: "" }} onClick={onTap} aria-label={disabledReason ?? label} title={disabledReason ?? label} aria-pressed={pressed}
-      disabled={!!disabledReason}
-      className="w-12 h-12 shrink-0 flex items-center justify-center rounded-full disabled:opacity-35"
-      style={{ color: danger ? "var(--t-status-error)" : "var(--t-text-primary)" }}>
-      <Icon icon={icon} width={20} />
-    </button>
-  );
-}
-
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start gap-3 py-1.5 border-b" style={{ borderColor: "var(--t-border)" }}>
@@ -501,7 +488,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function SheetItem({ icon, label, onTap, danger, attr, disabledReason }: { icon: string; label: string; onTap: () => void; danger?: boolean; attr?: string; disabledReason?: string }) {
+export function SheetItem({ icon, label, onTap, danger, attr, disabledReason }: { icon: string; label: string; onTap: () => void; danger?: boolean; attr?: string; disabledReason?: string }) {
   return (
     <button data-sftp-action={attr ?? label.toLowerCase().replace(/\s+/g, "-")} disabled={!!disabledReason} title={disabledReason}
       className="w-full flex items-center gap-3 px-3 py-3.5 rounded-xl text-left active:bg-(--t-bg-card) disabled:opacity-35"
